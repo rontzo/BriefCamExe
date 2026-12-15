@@ -1,12 +1,13 @@
 import logging
 
-from rickandmorty import RickAndMortyClient
+from rickandmorty import RickAndMortyClientAPI
+from rickandmorty.logic import compare_locations, get_distinct_characters, save_introductions
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
 
 if __name__ == "__main__":
-    client = RickAndMortyClient()
+    client = RickAndMortyClientAPI()
     episodes = client.get_all_episodes()
     print(f"Total episodes: {len(episodes)}")
     print(f"First: {episodes[0]['episode']} - {episodes[0]['name']}")
@@ -16,11 +17,11 @@ if __name__ == "__main__":
     print(f"Random (30+ characters): {random_episode['episode']} - {random_episode['name']} "
           f"({len(random_episode['characters'])} characters)")
 
-    characters = client.get_distinct_characters(random_episode, count=2)
+    characters = get_distinct_characters(client, random_episode, count=2)
     for character in characters:
         print(character)
 
-    client.save_introductions(characters, "characters_introduction.txt")
+    save_introductions(characters, "characters_introduction.txt")
     print("Introductions saved to characters_introduction.txt")
 
-    print(client.compare_locations(characters[0], characters[1]))
+    print(compare_locations(characters[0], characters[1]))
