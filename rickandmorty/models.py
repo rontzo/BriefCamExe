@@ -1,6 +1,24 @@
 """Data models."""
 
 
+class Episode:
+    def __init__(self, id, name, code, character_urls):
+        self.id = id
+        self.name = name
+        self.code = code  # for example "S01E01"
+        self.character_urls = character_urls
+
+    @classmethod
+    def from_dict(cls, data):
+        """Create an Episode from the dict returned by the API."""
+        return cls(
+            id=data["id"],
+            name=data["name"],
+            code=data["episode"],
+            character_urls=data["characters"],
+        )
+
+
 class Character:
     def __init__(self, id, name, status, species, location, image_url):
         self.id = id

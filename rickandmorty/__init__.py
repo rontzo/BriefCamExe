@@ -1,4 +1,5 @@
 from .api_helper import ApiError, RickAndMortyClientAPI
-from .models import Character
+from .config import Settings
+from .models import Character, Episode
 
-__all__ = ["ApiError", "RickAndMortyClientAPI", "Character"]
+__all__ = ["ApiError", "RickAndMortyClientAPI", "Settings", "Character", "Episode"]
