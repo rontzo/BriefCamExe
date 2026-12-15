@@ -22,6 +22,21 @@ class Character:
             image_url=data["image"],
         )
 
+    def introduction(self):
+        """Return a short human-readable introduction of the character."""
+        if self.status == "Alive":
+            status_text = "is alive"
+        elif self.status == "Dead":
+            status_text = "is dead"
+        else:
+            status_text = "has an unknown status"
+
+        return (
+            f"Meet {self.name} (ID {self.id}), a {self.species} who {status_text}. "
+            f"Last known location: {self.location}. "
+            f"Picture: {self.image_url}"
+        )
+
     def __str__(self):
         return (
             f"ID:       {self.id}\n"

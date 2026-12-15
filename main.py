@@ -4,6 +4,7 @@ from rickandmorty import RickAndMortyClient
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
+
 if __name__ == "__main__":
     client = RickAndMortyClient()
     episodes = client.get_all_episodes()
@@ -15,5 +16,9 @@ if __name__ == "__main__":
     print(f"Random (30+ characters): {random_episode['episode']} - {random_episode['name']} "
           f"({len(random_episode['characters'])} characters)")
 
-    for character in client.get_distinct_characters(random_episode, count=2):
+    characters = client.get_distinct_characters(random_episode, count=2)
+    for character in characters:
         print(character)
+
+    client.save_introductions(characters, "characters_introduction.txt")
+    print("Introductions saved to characters_introduction.txt")

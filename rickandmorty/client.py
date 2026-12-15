@@ -73,3 +73,9 @@ class RickAndMortyClient:
         for url in urls[:count]:
             characters.append(self.get_character(url))
         return characters
+
+    def save_introductions(self, characters, filename):
+        """Write the introduction of each character to a text file, one per line."""
+        with open(filename, "w", encoding="utf-8") as file:
+            for character in characters:
+                file.write(character.introduction() + "\n")
