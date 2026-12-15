@@ -1,64 +1,75 @@
-"""Minimal client for https://rickandmortyapi.com/."""
+"""Simple client for https://rickandmortyapi.com/."""
 import logging
 import random
 
 import requests
 
+from .models import Character
+
 logger = logging.getLogger(__name__)
 
-DEFAULT_BASE_URL = "https://rickandmortyapi.com/api"
-DEFAULT_TIMEOUT = 10
+BASE_URL = "https://rickandmortyapi.com/api"
+TIMEOUT = 10
 
 
 class ApiError(Exception):
-    """Raised when a request to the API fails or returns an unexpected response."""
+    """Raised when a request to the API fails."""
 
 
 class RickAndMortyClient:
-    def __init__(self, base_url: str = DEFAULT_BASE_URL, timeout: float = DEFAULT_TIMEOUT):
-        self._base_url = base_url.rstrip("/")
-        self._timeout = timeout
-        self._session = requests.Session()  # reuses the connection between calls
+    def __init__(self, base_url=BASE_URL, timeout=TIMEOUT):
+        self.base_url = base_url
+        self.timeout = timeout
+        self.session = requests.Session()
 
-    def _get(self, url: str, params: dict | None = None) -> dict:
+    def _get(self, url, params=None):
+        """Send a GET request and return the JSON as a dict."""
         logger.debug("GET %s params=%s", url, params)
         try:
-            response = self._session.get(url, params=params, timeout=self._timeout)
+            response = self.session.get(url, params=params, timeout=self.timeout)
             response.raise_for_status()
             return response.json()
-        except requests.RequestException as exc:
-            raise ApiError(f"Request to {url} failed: {exc}") from exc
-        except ValueError as exc:  # invalid JSON
-            raise ApiError(f"Invalid JSON received from {url}") from exc
+        except (requests.RequestException, ValueError) as error:
+            raise ApiError("Request to %s failed: %s" % (url, error))
 
-    def get_episodes_page(self, page: int = 1) -> dict:
-        """Return one raw page: {"info": {...}, "results": [...]}."""
-        return self._get(f"{self._base_url}/episode", params={"page": page})
-
-    def get_all_episodes(self) -> list[dict]:
-        """Return every episode, following pagination until there is no next page."""
-        episodes: list[dict] = []
-        data = self.get_episodes_page()
-        while True:
-            try:
-                episodes.extend(data["results"])
-                next_url = data["info"]["next"]
-            except (KeyError, TypeError) as exc:
-                raise ApiError(f"Unexpected response structure: {exc!r}") from exc
-            if not next_url:
-                break
-            data = self._get(next_url)
+    def get_all_episodes(self):
+        """Return a list of all episodes (goes over all the pages)."""
+        episodes = []
+        url = self.base_url + "/episode"
+        while url:
+            data = self._get(url)
+            episodes.extend(data["results"])
+            url = data["info"]["next"]  # None on the last page
         logger.info("Retrieved %d episodes", len(episodes))
         return episodes
 
-    def get_random_episode(self, min_characters: int = 30) -> dict:
-        """Return a random episode that has at least `min_characters` characters."""
+    def get_random_episode(self, min_characters=30):
+        """Return a random episode that has at least min_characters characters."""
         candidates = []
-        for ep in self.get_all_episodes():
-            if len(ep["characters"]) >= min_characters:
-                candidates.append(ep)
+        for episode in self.get_all_episodes():
+            if len(episode["characters"]) >= min_characters:
+                candidates.append(episode)
         if not candidates:
-            raise LookupError(f"No episode has at least {min_characters} characters")
+            raise LookupError("No episode has at least %d characters" % min_characters)
         episode = random.choice(candidates)
         logger.info("Selected %s from %d candidates", episode["episode"], len(candidates))
         return episode
+
+    def get_character(self, url):
+        """Return one Character object, given its URL."""
+        data = self._get(url)
+        try:
+            return Character.from_dict(data)
+        except KeyError as error:
+            raise ApiError("Character from %s is missing field %s" % (url, error))
+
+    def get_distinct_characters(self, episode, count=2):
+        """Return count different characters of the episode, chosen randomly."""
+        urls = episode["characters"][:]  # copy, so the episode is not changed
+        if len(urls) < count:
+            raise LookupError("Episode %s has fewer than %d characters" % (episode["episode"], count))
+        random.shuffle(urls)
+        characters = []
+        for url in urls[:count]:
+            characters.append(self.get_character(url))
+        return characters

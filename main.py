@@ -14,3 +14,6 @@ if __name__ == "__main__":
     random_episode = client.get_random_episode(min_characters=30)
     print(f"Random (30+ characters): {random_episode['episode']} - {random_episode['name']} "
           f"({len(random_episode['characters'])} characters)")
+
+    for character in client.get_distinct_characters(random_episode, count=2):
+        print(character)
