@@ -1,11 +1,12 @@
 """Shared fixtures for all tests."""
 import pytest
 
+from rick_and_morty_component import Settings, RickAndMortyClientAPI
+
 # Show detailed assertion introspection for asserts inside the helper module too.
 pytest.register_assert_rewrite("tests.helpers.assertions")
 
-from rickandmorty.api_helper import RickAndMortyClientAPI
-from rickandmorty.config import Settings
+
 
 @pytest.fixture(scope="session")
 def settings():

@@ -1,7 +1,7 @@
 """Negative API tests: requesting a character that does not exist."""
 import pytest
 
-from tests.helpers.assertions import CharacterAssertions as check
+from tests.api.helpers.assertions import CharacterAssertions as check
 
 pytestmark = [pytest.mark.api, pytest.mark.negative]  # run with: pytest -m api  or  pytest -m negative
 
@@ -10,7 +10,7 @@ UNKNOWN_CHARACTER_ID = 999
 
 @pytest.fixture(scope="module")
 def fake_character_url(settings):
-    return f"{settings.base_url}/character/{UNKNOWN_CHARACTER_ID}"
+    return f"{settings.api_url}/character/{UNKNOWN_CHARACTER_ID}"
 
 
 @pytest.fixture(scope="module")

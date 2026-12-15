@@ -60,7 +60,7 @@ class RickAndMortyClientAPI:
     def get_all_episodes(self):
         """Return a list of Episode objects (goes over all the pages)."""
         episodes = []
-        url = self.settings.base_url + self.settings.episodes_path
+        url = self.settings.api_url + self.settings.episodes_path
         while url:
             data, _ = self._get(url)
             try:

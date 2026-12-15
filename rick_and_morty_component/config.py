@@ -4,8 +4,9 @@
 class Settings:
     def __init__(
         self,
-        base_url="https://rickandmortyapi.com/api",
-        episodes_path="/episode",   # added to base_url to get the episodes
+        base_url="https://rickandmortyapi.com",  # site root, shared by the API and web UI tests
+        api_path="/api",            # added to base_url to get the REST API root
+        episodes_path="/episode",   # added to api_url to get the episodes
         timeout=10,                 # seconds, for every request
         retries=3,                  # retries on connection errors and 429/5xx
         backoff_factor=0.5,         # wait grows: 0.5s, 1s, 2s ...
@@ -16,6 +17,7 @@ class Settings:
         log_level="INFO",
     ):
         self.base_url = base_url
+        self.api_path = api_path
         self.episodes_path = episodes_path
         self.timeout = timeout
         self.retries = retries
@@ -25,3 +27,7 @@ class Settings:
         self.characters_count = characters_count
         self.output_file = output_file
         self.log_level = log_level
+
+    @property
+    def api_url(self):
+        return self.base_url.rstrip("/") + self.api_path

@@ -9,10 +9,10 @@ Rick and Morty API automation.
 
 ## Structure
 
-- `rickandmorty/config.py` - `Settings` (all configurable parameters and defaults)
-- `rickandmorty/models.py` - `Character`, `Episode`
-- `rickandmorty/api_helper.py` - API communication only (`RickAndMortyClientAPI`, `ApiError`)
-- `rickandmorty/logic.py` - business logic (select episode/characters, save introductions, compare locations)
+- `rick_and_morty_component` - `Settings` (all configurable parameters and defaults)
+- `rick_and_morty_component` - `Character`, `Episode`
+- `rick_and_morty_component` - API communication only (`RickAndMortyClientAPI`, `ApiError`)
+- `rick_and_morty_component` - business logic (select episode/characters, save introductions, compare locations)
 - `main.py` - runs the flow, prints results, handles errors
 
 Parameters are changed in `Settings` (for example `Settings(min_characters=20, retries=5)`).

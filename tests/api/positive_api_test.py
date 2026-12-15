@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from tests.helpers.assertions import CharacterAssertions as check
+from tests.api.helpers.assertions import CharacterAssertions as check
 
 pytestmark = [pytest.mark.api, pytest.mark.positive]  # run with: pytest -m api  or  pytest -m positive
 
@@ -19,7 +19,7 @@ def character_id():
 @pytest.fixture(scope="module")
 def character_response(client, settings, character_id):
     """Fetch the random character once; returns (Character, status_code)."""
-    return client.get_character(f"{settings.base_url}/character/{character_id}")
+    return client.get_character(f"{settings.api_url}/character/{character_id}")
 
 
 @pytest.fixture(scope="module")
