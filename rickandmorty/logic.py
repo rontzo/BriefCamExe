@@ -26,7 +26,8 @@ def get_distinct_characters(client, episode, count=2):
     random.shuffle(urls)
     characters = []
     for url in urls[:count]:
-        characters.append(client.get_character(url))
+        character, _ = client.get_character(url)
+        characters.append(character)
     logger.info(f"Selected characters: {[character.name for character in characters]}")
     return characters
 

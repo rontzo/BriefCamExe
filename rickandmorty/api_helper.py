@@ -11,8 +11,25 @@ from .models import Character, Episode
 logger = logging.getLogger(__name__)
 
 
+NOT_FOUND_MESSAGE = "404 Client Error: Not Found for url"
+
+# Same shape as the API response, with empty values.
+EMPTY_CHARACTER_DATA = {
+    "id": None,
+    "name": "",
+    "status": "",
+    "species": "",
+    "location": {"name": ""},
+    "image": "",
+}
+
+
 class ApiError(Exception):
     """Raised when a request to the API fails or the response is not as expected."""
+
+    def __init__(self, message, status_code=None):
+        super().__init__(message)
+        self.status_code = status_code  # HTTP status code, when there was a response
 
 
 class RickAndMortyClientAPI:
@@ -30,21 +47,22 @@ class RickAndMortyClientAPI:
         self.session.mount("http://", adapter)
 
     def _get(self, url, params=None):
-        """Send a GET request and return the JSON as a dict."""
+        """Send a GET request and return (json dict, HTTP status code)."""
         logger.debug(f"GET {url} params={params}")
         try:
             response = self.session.get(url, params=params, timeout=self.settings.timeout)
             response.raise_for_status()
-            return response.json()
+            return response.json(), response.status_code
         except (requests.RequestException, ValueError) as error:
-            raise ApiError(f"Request to {url} failed: {error}") from error
+            status_code = getattr(getattr(error, "response", None), "status_code", None)
+            raise ApiError(f"Request to {url} failed: {error}", status_code) from error
 
     def get_all_episodes(self):
         """Return a list of Episode objects (goes over all the pages)."""
         episodes = []
         url = self.settings.base_url + self.settings.episodes_path
         while url:
-            data = self._get(url)
+            data, _ = self._get(url)
             try:
                 for item in data["results"]:
                     episodes.append(Episode.from_dict(item))
@@ -55,9 +73,18 @@ class RickAndMortyClientAPI:
         return episodes
 
     def get_character(self, url):
-        """Return one Character object, given its URL."""
-        data = self._get(url)
+        """Return (Character, status_code), given the character URL.
+
+        If the API answers 404 (character not found), an empty Character and the
+        status code are returned instead of raising.
+        """
         try:
-            return Character.from_dict(data)
+            data, status_code = self._get(url)
+            return Character.from_dict(data), status_code
         except (KeyError, TypeError) as error:
             raise ApiError(f"Character from {url} is missing field {error}") from error
+        except ApiError as error:
+            if NOT_FOUND_MESSAGE in str(error):
+                logger.warning(f"Character not found: {url}")
+                return Character.from_dict(EMPTY_CHARACTER_DATA), error.status_code
+            raise
