@@ -3,7 +3,7 @@ import pytest
 
 from rick_and_morty_component import Settings, RickAndMortyClientAPI
 from rick_and_morty_component.logger import add_file_handler, logger, remove_handler
-from tests.reporting import ReportPlugin, log_file_name
+from reporting.reporting import ReportPlugin, log_file_name
 
 
 def pytest_configure(config):
