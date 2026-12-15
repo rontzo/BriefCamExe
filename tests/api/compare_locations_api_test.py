@@ -3,7 +3,7 @@ import pytest
 
 from rickandmorty.logic import compare_locations
 
-pytestmark = pytest.mark.api  # run only these with: pytest -m api
+pytestmark = [pytest.mark.api, pytest.mark.compare_locations]  # run with: pytest -m api  or  pytest -m compare_locations
 
 # Pairs of character IDs (checked against the API):
 # 1 Rick Sanchez, 2 Morty Smith - Citadel of Ricks

@@ -3,7 +3,7 @@ import pytest
 
 from tests.helpers.assertions import CharacterAssertions as check
 
-pytestmark = pytest.mark.api  # run only these with: pytest -m api
+pytestmark = [pytest.mark.api, pytest.mark.negative]  # run with: pytest -m api  or  pytest -m negative
 
 UNKNOWN_CHARACTER_ID = 999
 

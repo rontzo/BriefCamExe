@@ -1,22 +1,25 @@
 """Positive API tests: retrieving a character from the real API."""
+import random
+
 import pytest
 
 from tests.helpers.assertions import CharacterAssertions as check
 
-pytestmark = pytest.mark.api  # run only these with: pytest -m api
+pytestmark = [pytest.mark.api, pytest.mark.positive]  # run with: pytest -m api  or  pytest -m positive
 
-KNOWN_CHARACTER_ID = 1
-KNOWN_CHARACTER_NAME = "Rick Sanchez"
-
-@pytest.fixture(scope="module")
-def known_character_url(settings):
-    return f"{settings.base_url}/character/{KNOWN_CHARACTER_ID}"
+MAX_CHARACTER_ID = 826  # the API has 826 characters (the negative test uses 999 as non-existing)
 
 
 @pytest.fixture(scope="module")
-def character_response(client, known_character_url):
-    """Fetch the known character once; returns (Character, status_code)."""
-    return client.get_character(known_character_url)
+def character_id():
+    """A random existing character ID, chosen once for this module."""
+    return random.randint(1, MAX_CHARACTER_ID)
+
+
+@pytest.fixture(scope="module")
+def character_response(client, settings, character_id):
+    """Fetch the random character once; returns (Character, status_code)."""
+    return client.get_character(f"{settings.base_url}/character/{character_id}")
 
 
 @pytest.fixture(scope="module")
@@ -34,8 +37,8 @@ class TestCharacter:
     def test_returns_character_object(self, character):
         check.assert_is_character(character)
 
-    def test_returns_the_requested_character(self, character):
-        check.assert_is_character_with(character, KNOWN_CHARACTER_ID, KNOWN_CHARACTER_NAME)
+    def test_returns_the_requested_character(self, character, character_id):
+        assert character.id == character_id, f"Expected id {character_id}, got {character.id}"
 
     @pytest.mark.parametrize("attribute", check.REQUIRED_ATTRIBUTES)
     def test_required_attribute_is_present_and_not_empty(self, character, attribute):
