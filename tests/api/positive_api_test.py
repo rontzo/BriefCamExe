@@ -9,17 +9,28 @@ KNOWN_CHARACTER_ID = 1
 KNOWN_CHARACTER_NAME = "Rick Sanchez"
 
 @pytest.fixture(scope="module")
-def character(client, known_character_url):
-    """Fetch the known character once and share it between the tests of this module."""
-    character, _ = client.get_character(known_character_url)
-    return character
-
-@pytest.fixture(scope="module")
 def known_character_url(settings):
     return f"{settings.base_url}/character/{KNOWN_CHARACTER_ID}"
 
 
+@pytest.fixture(scope="module")
+def character_response(client, known_character_url):
+    """Fetch the known character once; returns (Character, status_code)."""
+    return client.get_character(known_character_url)
+
+
+@pytest.fixture(scope="module")
+def character(character_response):
+    """The Character part of the character_response, shared between the tests of this module."""
+    character, _ = character_response
+    return character
+
+
 class TestCharacter:
+    def test_status_code_is_200(self, character_response):
+        _, status_code = character_response
+        assert status_code == 200
+
     def test_returns_character_object(self, character):
         check.assert_is_character(character)
 
