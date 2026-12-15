@@ -12,6 +12,8 @@ from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
+from rick_and_morty_component.logger import logger
+
 
 class PageError(AssertionError):
     """A page did not reach the expected state."""
@@ -24,6 +26,7 @@ class BasePage:
         self._wait = WebDriverWait(driver, timeout)
 
     def open(self, url: str):
+        logger.info(f"Opening {url}")
         self.driver.get(url)
         return self
 
@@ -33,6 +36,7 @@ class BasePage:
         path.parent.mkdir(parents=True, exist_ok=True)
         if not self.driver.save_screenshot(str(path)):
             raise PageError(f"Could not save a screenshot to {path} (url: {self.driver.current_url})")
+        logger.info(f"Screenshot saved: {path}")
         return path
 
     def wait_until(self, condition, description: str):
@@ -40,6 +44,7 @@ class BasePage:
         try:
             return self._wait.until(condition)
         except TimeoutException:
+            logger.error(f"Timed out after {self.timeout}s waiting for {description} (url: {self.driver.current_url})")
             raise PageError(
                 f"Timed out after {self.timeout}s waiting for {description} "
                 f"(url: {self.driver.current_url})"

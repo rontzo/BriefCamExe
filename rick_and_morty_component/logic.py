@@ -1,8 +1,7 @@
 """Business logic. Works on model objects; the only API call goes through the client."""
-import logging
 import random
 
-logger = logging.getLogger(__name__)
+from .logger import logger
 
 
 def get_random_episode(episodes, min_characters=30):

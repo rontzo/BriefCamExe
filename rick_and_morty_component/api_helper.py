@@ -1,14 +1,11 @@
 """API communication only: sends requests and returns model objects."""
-import logging
-
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from .config import Settings
+from .logger import logger
 from .models import Character, Episode
-
-logger = logging.getLogger(__name__)
 
 
 NOT_FOUND_MESSAGE = "404 Client Error: Not Found for url"
