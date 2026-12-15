@@ -31,7 +31,12 @@ def run(settings):
     save_introductions(characters, settings.output_file)
     print(f"Introductions saved to {settings.output_file}")
 
-    print(compare_locations(characters[0], characters[1]))
+    first, second = characters[0], characters[1]
+    if compare_locations(first, second):
+        print(f"{first.name} and {second.name} share the same location: {first.location}.")
+    else:
+        print(f"{first.name} ({first.location}) and {second.name} ({second.location}) "
+              f"are not in the same known location.")
 
 
 if __name__ == "__main__":

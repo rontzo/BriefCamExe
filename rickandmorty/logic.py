@@ -45,12 +45,10 @@ def save_introductions(characters, filename):
 
 
 def compare_locations(character1, character2):
-    """Return a message saying whether the two characters share the same location."""
+    """Return True if the two characters share the same known location, otherwise False.
+
+    An unknown location is never a match, so it returns False.
+    """
     if character1.location == "unknown" or character2.location == "unknown":
-        return f"Cannot compare: the location of {character1.name} or {character2.name} is unknown."
-    if character1.location == character2.location:
-        return f"{character1.name} and {character2.name} share the same location: {character1.location}."
-    return (
-        f"{character1.name} ({character1.location}) and "
-        f"{character2.name} ({character2.location}) are in different locations."
-    )
+        return False
+    return character1.location == character2.location
