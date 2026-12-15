@@ -22,3 +22,5 @@ if __name__ == "__main__":
 
     client.save_introductions(characters, "characters_introduction.txt")
     print("Introductions saved to characters_introduction.txt")
+
+    print(client.compare_locations(characters[0], characters[1]))
