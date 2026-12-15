@@ -1,5 +1,6 @@
 """Minimal client for https://rickandmortyapi.com/."""
 import logging
+import random
 
 import requests
 
@@ -49,3 +50,15 @@ class RickAndMortyClient:
             data = self._get(next_url)
         logger.info("Retrieved %d episodes", len(episodes))
         return episodes
+
+    def get_random_episode(self, min_characters: int = 30) -> dict:
+        """Return a random episode that has at least `min_characters` characters."""
+        candidates = []
+        for ep in self.get_all_episodes():
+            if len(ep["characters"]) >= min_characters:
+                candidates.append(ep)
+        if not candidates:
+            raise LookupError(f"No episode has at least {min_characters} characters")
+        episode = random.choice(candidates)
+        logger.info("Selected %s from %d candidates", episode["episode"], len(candidates))
+        return episode
