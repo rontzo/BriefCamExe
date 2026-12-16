@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terraform infrastructure explained</title>
+<style>
+  :root { --bg:#fff; --fg:#1b1f24; --muted:#5b6571; --line:#d8dde3; --card:#f6f8fa; --accent:#1d4ed8; --ok:#15803d; --bad:#b91c1c; --warn:#a16207; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171b; --fg:#e8ecf0; --muted:#9aa5b1; --line:#2d333b; --card:#1b2026; --accent:#6ea8ff; --ok:#4ade80; --bad:#f87171; --warn:#facc15; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 20px 80px; background:var(--bg); color:var(--fg); font:15px/1.6 system-ui,Segoe UI,sans-serif; }
+  main { max-width:960px; margin:0 auto; }
+  h1 { font-size:28px; margin:0 0 6px; }
+  h2 { font-size:21px; margin:44px 0 10px; padding-top:10px; border-top:1px solid var(--line); }
+  h3 { font-size:16px; margin:20px 0 6px; }
+  p, li { max-width:75ch; }
+  .lead { color:var(--muted); font-size:16px; }
+  code { font:13px ui-monospace,Consolas,monospace; background:var(--card); padding:1px 5px; border-radius:4px; }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow:auto; font:13px/1.5 ui-monospace,Consolas,monospace; }
+  pre code { background:none; padding:0; }
+  table { width:100%; border-collapse:collapse; margin:10px 0; font-size:14px; }
+  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .pipeline { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; margin:16px 0; }
+  .stage { flex:1 1 130px; background:var(--card); border:1.5px solid var(--line); border-radius:10px; padding:10px 12px; font-size:13px; }
+  .stage b { display:block; font-size:14px; margin-bottom:2px; }
+  .stage.always { border-color:var(--accent); }
+  .arrow { align-self:center; color:var(--muted); font-size:18px; }
+  .req { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:8px; padding:4px 16px 12px; margin:14px 0; }
+  .req h3 { margin-top:12px; }
+  .tag { display:inline-block; font-size:12px; font-weight:600; padding:1px 9px; border-radius:999px; border:1.5px solid; margin-right:4px; }
+  .tag.ok { color:var(--ok); } .tag.bad { color:var(--bad); } .tag.warn { color:var(--warn); }
+  .note { border-left:4px solid var(--warn); background:var(--card); padding:8px 14px; border-radius:6px; }
+  nav ol { columns:2; padding-left:20px; } nav a { color:var(--accent); }
+  @media (max-width:640px) { nav ol { columns:1; } .arrow { display:none; } }
+</style>
+  .files td:first-child { white-space:nowrap; }
+</style>
+</head>
+<body><main>
+
+<h1>Terraform infrastructure explained</h1>
+<p class="lead">A minimal Terraform configuration that runs the test container once in a temporary Azure environment,
+then removes it. Files: <code>infra/terraform/</code>. Nothing was deployed to Azure; the configuration was validated.</p>
+
+<nav><ol>
+  <li><a href="#what">What is Terraform?</a></li>
+  <li><a href="#built">What was built</a></li>
+  <li><a href="#files">The files</a></li>
+  <li><a href="#compute">Why Azure Container Instances</a></li>
+  <li><a href="#envs">Running several environments</a></li>
+  <li><a href="#state">Shared Terraform state</a></li>
+  <li><a href="#cleanup">Removing resources</a></li>
+  <li><a href="#run">How to run it</a></li>
+  <li><a href="#validation">Validation and limitations</a></li>
+</ol></nav>
+
+<h2 id="what">1. What is Terraform?</h2>
+<p>Terraform is an <b>Infrastructure as Code</b> tool by HashiCorp. Instead of clicking resources together in the
+Azure portal, you describe them in text files (<code>.tf</code>, written in the HCL language), keep those files in Git,
+and let Terraform create, change or delete the real resources to match.</p>
+<ul>
+  <li><b>Declarative:</b> you write <i>what</i> should exist (“a resource group named X with these tags”),
+    not the steps to create it. Terraform works out the steps.</li>
+  <li><b>Providers:</b> plugins that talk to a platform's API. Here: <code>azurerm</code> (Azure) and
+    <code>time</code> (a fixed creation timestamp).</li>
+  <li><b>State:</b> a file in which Terraform records which real resources it manages, so the next run knows
+    what already exists and what has to change.</li>
+  <li><b>Repeatable:</b> the same files with different variables give an identical, separate environment.</li>
+</ul>
+<h3>The workflow</h3>
+<div class="pipeline">
+  <div class="stage"><b>init</b>download providers, connect to the state</div><div class="arrow">→</div>
+  <div class="stage"><b>plan</b>show what would change</div><div class="arrow">→</div>
+  <div class="stage"><b>apply</b>create / update the resources</div><div class="arrow">→</div>
+  <div class="stage always"><b>destroy</b>delete everything in the state</div>
+</div>
+<p><code>terraform validate</code> checks the files for syntax and type errors without contacting Azure;
+<code>terraform fmt</code> checks the formatting.</p>
+
+<h2 id="built">2. What was built</h2>
+<div class="req">
+  <h3>Azure resource group</h3>
+  <p><code>rg-&lt;name_prefix&gt;-&lt;environment_name&gt;</code>, e.g. <code>rg-briefcam-tests-run-1234</code>.
+  Everything for one environment lives in it, so it can be deleted as one unit.</p>
+</div>
+<div class="req">
+  <h3>Compute: Azure Container Instances (container group)</h3>
+  <p><code>aci-&lt;name_prefix&gt;-&lt;environment_name&gt;</code> runs the existing test image
+  (<code>docker/Dockerfile</code>) with <code>restart_policy = "Never"</code>: pytest runs once, the container stops.
+  1 CPU and 2 GB memory by default, no inbound IP, pytest arguments and test settings passed as variables.</p>
+</div>
+<div class="req">
+  <h3>Configurable environment naming</h3>
+  <p><code>environment_name</code> (required, validated: lowercase letters, digits, <code>-</code>, max 20 characters)
+  and <code>name_prefix</code> (default <code>briefcam-tests</code>) build every resource name.</p>
+</div>
+<div class="req">
+  <h3>Resource tags</h3>
+  <p>Applied to the resource group and the container group:</p>
+  <table>
+    <tr><th>Tag</th><th>Value</th></tr>
+    <tr><td><code>owner</code></td><td>variable <code>owner</code> (required)</td></tr>
+    <tr><td><code>purpose</code></td><td>variable <code>purpose</code>, default <code>automated-tests</code></td></tr>
+    <tr><td><code>created_at</code></td><td>time of the first apply (from <code>time_static</code>, so it does not change on later plans)</td></tr>
+    <tr><td><code>ttl_hours</code> / <code>expires_at</code></td><td>lifetime in hours, default 4, and the computed expiry time</td></tr>
+    <tr><td><code>pipeline_run_id</code></td><td>CI run id, default <code>local</code></td></tr>
+    <tr><td><code>environment</code>, <code>managed_by</code></td><td>environment name, <code>terraform</code></td></tr>
+  </table>
+</div>
+
+<h2 id="files">3. The files</h2>
+<table class="files">
+  <tr><th>File</th><th>Contents</th></tr>
+  <tr><td><code>versions.tf</code></td><td>Terraform and provider versions, the <code>azurerm</code> remote-state backend, the Azure provider</td></tr>
+  <tr><td><code>variables.tf</code></td><td>All inputs: naming, region, image, registry login, pytest arguments, test settings, size, tag values</td></tr>
+  <tr><td><code>main.tf</code></td><td>Tags, resource group, container group</td></tr>
+  <tr><td><code>outputs.tf</code></td><td>Resource names, the command to read the test logs, the tags</td></tr>
+  <tr><td><code>backend.hcl.example</code></td><td>Where the shared state is stored (copy to <code>backend.hcl</code>)</td></tr>
+  <tr><td><code>example.tfvars</code></td><td>Example variable values</td></tr>
+  <tr><td><code>.gitignore</code></td><td>Keeps state files, <code>.terraform/</code> and <code>backend.hcl</code> out of Git</td></tr>
+</table>
+
+<h2 id="compute">4. Why Azure Container Instances</h2>
+<ul>
+  <li><b>It fits the job:</b> the tests are a single container that runs to completion. ACI runs exactly that,
+    with no cluster or VM to set up, patch or log in to.</li>
+  <li><b>Pay per second:</b> billed only while the container runs; nothing costs money between runs.</li>
+  <li><b>Fast and small:</b> starts in about a minute and needs one Terraform resource.</li>
+  <li><b>Same image as local and CI:</b> the image from <code>docker/Dockerfile</code> runs unchanged.</li>
+</ul>
+<p>Alternatives considered: <b>Azure Container Apps Jobs</b> (better for scheduled or many parallel jobs, but needs an
+extra Container Apps environment resource), <b>a VM</b> (OS to manage, slower, costs while idle),
+<b>AKS</b> (far too much for one container).</p>
+
+<h2 id="envs">5. Running several environments independently</h2>
+<ul>
+  <li>Each environment gets its own <code>environment_name</code> (e.g. <code>run-&lt;run id&gt;</code> or <code>pr-42</code>),
+    so every resource name is unique and each environment has its own resource group.</li>
+  <li>Each environment gets its <b>own state file</b>: the backend key is set at init time,
+    <code>key=&lt;environment_name&gt;.tfstate</code>. A <code>destroy</code> in one environment cannot touch another.</li>
+  <li>The tags (<code>pipeline_run_id</code>, <code>owner</code>) show which run and who owns each environment.</li>
+</ul>
+<p>Terraform <i>workspaces</i> are another way to keep separate states with one backend; a separate key per
+environment is simpler to read and to delete.</p>
+
+<h2 id="state">6. Shared Terraform state</h2>
+<ul>
+  <li>State is stored in an <b>Azure Storage blob container</b> (<code>backend "azurerm"</code>), not on a laptop or CI runner,
+    so everyone and every pipeline sees the same state.</li>
+  <li><b>Locking:</b> the azurerm backend takes a blob lease during plan/apply, so two runs cannot change the same
+    environment at once.</li>
+  <li>The storage account is created once, separately (by hand or a small bootstrap config), with
+    <b>versioning and soft delete</b> enabled to recover a damaged state, and access limited by Azure RBAC
+    (<code>use_azuread_auth = true</code>, no storage keys).</li>
+  <li>State files may contain secrets (e.g. the registry password), which is why they are never committed to Git.</li>
+</ul>
+
+<h2 id="cleanup">7. Removing resources after execution</h2>
+<ol>
+  <li><b>Normal path:</b> the pipeline runs <code>terraform destroy</code> in a cleanup step that always runs
+    (also when tests fail), after collecting the logs. Then the state file for that environment is deleted.</li>
+  <li><b>Safety net:</b> if a pipeline crashes before cleanup, a scheduled job lists resource groups tagged
+    <code>managed_by=terraform</code> whose <code>expires_at</code> is in the past and deletes them
+    (<code>az group delete</code>). This is why the TTL tags exist.</li>
+</ol>
+<p>Because everything is in one resource group, deleting the group always removes the whole environment.</p>
+
+<h2 id="run">8. How to run it</h2>
+<pre><code>cd infra/terraform
+az login                                   # or ARM_* environment variables in CI
+cp backend.hcl.example backend.hcl         # fill in the state storage account
+terraform init -backend-config=backend.hcl -backend-config="key=run-1234.tfstate"
+terraform apply -var-file=example.tfvars -var="registry_password=$ACR_TOKEN" -var="pipeline_run_id=$GITHUB_RUN_ID"
+
+az container logs -g rg-briefcam-tests-run-1234 -n aci-briefcam-tests-run-1234   # test output
+
+terraform destroy -var-file=example.tfvars -var="registry_password=$ACR_TOKEN"</code></pre>
+
+<h2 id="validation">9. Validation and limitations</h2>
+<p><span class="tag ok">passed</span> <code>terraform fmt -check</code>,
+<code>terraform init -backend=false</code> and <code>terraform validate</code>
+with Terraform 1.10.5, azurerm 4.81.0 and time 0.14.2 (run in the official <code>hashicorp/terraform</code> Docker image).</p>
+<p class="note"><b>Not verified:</b> <code>terraform plan</code> and <code>apply</code>, because they need an Azure subscription.
+The following are known limitations of this minimal setup:</p>
+<ul>
+  <li><b>Reports are not kept:</b> files the tests write to <code>/app/output</code> disappear with the container;
+    only the console output is available (<code>az container logs</code>). Keeping them needs an Azure Files share mounted at
+    <code>/app/output</code> (one storage account, one share, one <code>volume</code> block).</li>
+  <li><b>Image registry:</b> the image must be pushed to a registry ACI can pull from (e.g. Azure Container Registry);
+    the CI pipeline currently only passes the image between jobs as an artifact.</li>
+  <li><b>No <code>--shm-size</code> in ACI:</b> Chromium relies on the <code>--disable-dev-shm-usage</code> flag that the image already sets.</li>
+  <li><b>Exit code:</b> Terraform does not wait for the tests to finish. The pipeline has to poll the container state
+    (<code>az container show</code>) and read its exit code before destroying.</li>
+  <li><b>Not wired into CI:</b> the GitHub workflow is unchanged; the cleanup sweeper is described, not implemented.</li>
+  <li><b>Secrets in state:</b> <code>registry_password</code> is marked sensitive (hidden in output) but is still stored in the state file;
+    a managed identity with <code>AcrPull</code> would avoid the password.</li>
+</ul>
+
+</main></body>
+</html>

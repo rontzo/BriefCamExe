@@ -1,0 +1,6 @@
+# Shared remote state. Copy to backend.hcl and fill in; the storage account is created once, outside this config.
+# Then: terraform init -backend-config=backend.hcl -backend-config="key=<environment_name>.tfstate"
+resource_group_name  = "rg-terraform-state"
+storage_account_name = "sttfstatebriefcam"
+container_name       = "tfstate"
+use_azuread_auth     = true
