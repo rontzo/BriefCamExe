@@ -1,0 +1,448 @@
+# CI pipeline: validate -> build image -> run tests -> quality gate -> cleanup.
+#
+# Every run is tied to one commit: the image is tagged with the commit SHA and carries it as an OCI label,
+# artifact names contain the run number and SHA, and run-info/build-info.json records what ran on what.
+#
+# The pipeline runs only when started by hand: repository > Actions > CI > Run workflow.
+# (GitHub lists a manually started workflow only when the file exists on the default branch.)
+#
+# Execution parameters (precedence: manual-run input > repository variable > default below).
+# A repository variable (Settings > Secrets and variables > Actions > Variables) is used when its input is left empty;
+# GATE_MAX_SKIPPED has no input (manual runs allow 10), so it is set by variable only.
+#   TEST_MARKERS          pytest -m expression, e.g. "api" or "api and not negative"   (empty = all tests)
+#   PYTEST_EXTRA_ARGS     extra pytest arguments, e.g. "-k status --maxfail=3"          (empty = none)
+#   BASE_URL, LOG_LEVEL   passed to the tests (see README "Configuration")
+#   GATE_MIN_PASS_RATE    % of executed tests that must pass                            (default 100)
+#   GATE_MAX_FAILURES     max failed + errored tests, -1 = no limit                     (default 0)
+#   GATE_MAX_SKIPPED      max skipped tests, -1 = no limit                              (default -1)
+#   GATE_MIN_TESTS        min executed tests, so an empty run cannot pass               (default 1)
+#   ARTIFACT_RETENTION_DAYS, TEST_TIMEOUT_MINUTES
+#
+# Secrets (optional; Settings > Secrets and variables > Actions > Secrets):
+#   TEST_ENV   dotenv-format text (NAME=value lines, like docker/.env.example) given to the test container.
+#              Written to a private temp file, never echoed, deleted in cleanup.
+# The workflow token is read-only; only the cleanup job gets actions:write (to delete the temporary image artifact).
+
+name: CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_markers:
+        description: "pytest -m expression (empty = all tests), e.g. api, webui, 'api and not negative'"
+        type: string
+        default: ""
+      pytest_args:
+        description: "Extra pytest arguments, e.g. -k status --maxfail=3"
+        type: string
+        default: ""
+      base_url:
+        description: "Site under test (empty = default from the code)"
+        type: string
+        default: ""
+      log_level:
+        description: "Console log level"
+        type: choice
+        options: [INFO, DEBUG, WARNING, ERROR]
+        default: INFO
+      min_pass_rate:
+        description: "Quality gate: minimum pass rate in % (0-100)"
+        type: string
+        default: "100"
+      max_failures:
+        description: "Quality gate: maximum failed + errored tests (-1 = no limit)"
+        type: string
+        default: "0"
+      min_tests:
+        description: "Quality gate: minimum number of executed tests"
+        type: string
+        default: "1"
+      test_timeout_minutes:
+        description: "Abort the test run after this many minutes"
+        type: string
+        default: "30"
+      artifact_retention_days:
+        description: "Keep test reports, logs and screenshots for this many days"
+        type: string
+        default: "14"
+
+# Least privilege by default; jobs that need more ask for it themselves.
+permissions:
+  contents: read
+
+# One run per branch at a time; a second manual run on the same branch waits instead of running in parallel.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE_NAME: briefcam-tests  # local image name; the image is never pushed to a registry
+  IMAGE_ARTIFACT: docker-image-${{ github.run_id }}-${{ github.run_attempt }}
+  RESULTS_ARTIFACT: test-results-run${{ github.run_number }}.${{ github.run_attempt }}-${{ github.sha }}
+  # Configurable execution parameters (string inputs, so "0" is kept and not treated as empty).
+  TEST_MARKERS: ${{ inputs.test_markers || vars.TEST_MARKERS || '' }}
+  PYTEST_EXTRA_ARGS: ${{ inputs.pytest_args || vars.PYTEST_EXTRA_ARGS || '' }}
+  TEST_BASE_URL: ${{ inputs.base_url || vars.BASE_URL || '' }}
+  TEST_LOG_LEVEL: ${{ inputs.log_level || vars.LOG_LEVEL || 'INFO' }}
+  GATE_MIN_PASS_RATE: ${{ inputs.min_pass_rate || vars.GATE_MIN_PASS_RATE || '100' }}
+  GATE_MAX_FAILURES: ${{ inputs.max_failures || vars.GATE_MAX_FAILURES || '0' }}
+  GATE_MAX_SKIPPED: ${{ vars.GATE_MAX_SKIPPED || '-1' }}  # repository variable only (manual runs allow 10 inputs)
+  GATE_MIN_TESTS: ${{ inputs.min_tests || vars.GATE_MIN_TESTS || '1' }}
+  TEST_TIMEOUT_MINUTES: ${{ inputs.test_timeout_minutes || vars.TEST_TIMEOUT_MINUTES || '30' }}
+  ARTIFACT_RETENTION_DAYS: ${{ inputs.artifact_retention_days || vars.ARTIFACT_RETENTION_DAYS || '14' }}
+
+jobs:
+  # ---------------------------------------------------------------- 1. Code validation and dependency setup
+  validate:
+    name: 1. Validate code and dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate execution parameters
+        # Inputs arrive through env, never pasted into the script, so they cannot inject shell code.
+        run: |
+          set -u
+          errors=0
+          check_int() {  # name value min
+            if ! [[ "$2" =~ ^-?[0-9]+$ ]] || (( $2 < $3 )); then
+              echo "::error title=Invalid parameter::$1='$2' must be an integer >= $3"; errors=1
+            fi
+          }
+          if ! [[ "$GATE_MIN_PASS_RATE" =~ ^[0-9]+(\.[0-9]+)?$ ]] || ! awk -v r="$GATE_MIN_PASS_RATE" 'BEGIN { exit !(r <= 100) }'; then
+            echo "::error title=Invalid parameter::GATE_MIN_PASS_RATE='$GATE_MIN_PASS_RATE' must be a number from 0 to 100"; errors=1
+          fi
+          check_int GATE_MAX_FAILURES "$GATE_MAX_FAILURES" -1
+          check_int GATE_MAX_SKIPPED "$GATE_MAX_SKIPPED" -1
+          check_int GATE_MIN_TESTS "$GATE_MIN_TESTS" 0
+          check_int TEST_TIMEOUT_MINUTES "$TEST_TIMEOUT_MINUTES" 1
+          check_int ARTIFACT_RETENTION_DAYS "$ARTIFACT_RETENTION_DAYS" 1
+          if [[ -n "$TEST_BASE_URL" && ! "$TEST_BASE_URL" =~ ^https?:// ]]; then
+            echo "::error title=Invalid parameter::BASE_URL must start with http:// or https://"; errors=1
+          fi
+          {
+            echo "### Execution parameters"
+            echo "| Parameter | Value |"
+            echo "|---|---|"
+            for name in TEST_MARKERS PYTEST_EXTRA_ARGS TEST_BASE_URL TEST_LOG_LEVEL GATE_MIN_PASS_RATE GATE_MAX_FAILURES GATE_MAX_SKIPPED GATE_MIN_TESTS TEST_TIMEOUT_MINUTES ARTIFACT_RETENTION_DAYS; do
+              echo "| $name | \`${!name:-(default)}\` |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $errors
+
+      - name: Check out source
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false  # no token left in .git/config for later steps
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"  # same as the Docker base image
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt ruff==0.14.10
+
+      - name: Lint Python (syntax errors, undefined names, unused imports)
+        run: ruff check --select E9,F --output-format github .
+
+      - name: Check that the test suite collects (imports, fixtures, markers)
+        run: python -m pytest --collect-only -q --strict-markers -p no:cacheprovider
+
+      - name: Lint Dockerfile
+        run: docker run --rm -i hadolint/hadolint:v2.12.0 hadolint --failure-threshold error - < docker/Dockerfile
+
+      - name: Validate docker-compose.yml
+        run: docker compose -f docker/docker-compose.yml config --quiet
+
+  # ---------------------------------------------------------------- 2. Build and tag the Docker image
+  build:
+    name: 2. Build and tag image
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      image_ref: ${{ steps.ref.outputs.image_ref }}
+      image_id: ${{ steps.build.outputs.imageid }}
+      image_artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Image reference for this commit
+        id: ref
+        run: |
+          echo "image_ref=${IMAGE_NAME}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Tags and labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=${{ github.sha }}
+            type=sha,prefix=sha-
+            type=raw,value=run-${{ github.run_number }}-${{ github.run_attempt }}
+            type=ref,event=branch
+            type=raw,value=latest,enable={{is_default_branch}}
+          labels: |
+            org.opencontainers.image.title=briefcam-tests
+            org.opencontainers.image.description=Rick and Morty API and web UI test runner
+            io.github.actions.run-url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Saved as a file for the next jobs (no registry involved).
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar
+          provenance: false
+          sbom: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Upload image for the test job
+        id: upload
+        uses: actions/upload-artifact@v5
+        with:
+          name: ${{ env.IMAGE_ARTIFACT }}
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 1  # temporary; the cleanup job deletes it at the end of the run
+          compression-level: 1
+          if-no-files-found: error
+
+      - name: Summary
+        env:
+          IMAGE_REF: ${{ steps.ref.outputs.image_ref }}
+          IMAGE_ID: ${{ steps.build.outputs.imageid }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          {
+            echo "### Image"
+            echo "- Reference: \`$IMAGE_REF\`"
+            echo "- Image ID: \`$IMAGE_ID\`"
+            echo "- Source: commit \`$GITHUB_SHA\` on \`$GITHUB_REF\`"
+            echo "- Tags:"
+            while read -r tag; do
+              if [[ -n "$tag" ]]; then echo "  - \`$tag\`"; fi
+            done <<< "$TAGS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove local image file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/image.tar"
+
+  # ---------------------------------------------------------------- 3. Run tests  +  5. Publish reports, logs, screenshots
+  test:
+    name: 3. Run tests
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 120  # hard stop; the test step has its own, configurable timeout
+    outputs:
+      exit_code: ${{ steps.tests.outputs.exit_code }}
+    env:
+      IMAGE_REF: ${{ needs.build.outputs.image_ref }}
+      CONTAINER_NAME: briefcam-tests-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      # No checkout: the code under test is the code inside the image built from this commit.
+      - name: Download image
+        uses: actions/download-artifact@v6
+        with:
+          name: ${{ env.IMAGE_ARTIFACT }}
+          path: ${{ runner.temp }}/image
+
+      - name: Load image and check it matches this commit
+        run: |
+          docker load --input "$RUNNER_TEMP/image/image.tar"
+          rm -f "$RUNNER_TEMP/image/image.tar"
+          revision=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$IMAGE_REF")
+          if [[ "$revision" != "$GITHUB_SHA" ]]; then
+            echo "::error title=Traceability::Image revision label '$revision' does not match commit $GITHUB_SHA"
+            exit 1
+          fi
+          echo "Image $IMAGE_REF was built from commit $revision"
+
+      - name: Prepare output folders and secrets
+        env:
+          TEST_ENV: ${{ secrets.TEST_ENV }}
+        run: |
+          mkdir -p output run-info
+          if [[ -n "$TEST_ENV" ]]; then
+            env_file="$RUNNER_TEMP/test.env"
+            (umask 077 && printf '%s\n' "$TEST_ENV" > "$env_file")  # readable only by the runner user
+            echo "Secret environment file prepared ($(grep -c '=' "$env_file") variables)"
+          fi
+
+      - name: Run test suite
+        id: tests
+        timeout-minutes: ${{ fromJSON(env.TEST_TIMEOUT_MINUTES) }}
+        env:
+          BASE_URL: ${{ env.TEST_BASE_URL }}
+          LOG_LEVEL: ${{ env.TEST_LOG_LEVEL }}
+          PYTEST_ADDOPTS: ${{ env.PYTEST_EXTRA_ARGS }}  # pytest splits it like a shell, quotes allowed
+        run: |
+          set +e -uo pipefail  # keep going after a failing pytest, to record and classify its exit code
+          pytest_args=(-v --junitxml=/app/output/report/junit.xml)
+          if [[ -n "$TEST_MARKERS" ]]; then pytest_args+=(-m "$TEST_MARKERS"); fi
+          docker_args=()
+          if [[ -s "$RUNNER_TEMP/test.env" ]]; then docker_args+=(--env-file "$RUNNER_TEMP/test.env"); fi
+          for name in BASE_URL LOG_LEVEL PYTEST_ADDOPTS; do  # only set values, so the defaults (and TEST_ENV) still apply
+            if [[ -n "${!name}" ]]; then docker_args+=(-e "$name"); fi
+          done
+
+          # Runs as the runner user, so the files in output/ are not owned by root.
+          docker run --name "$CONTAINER_NAME" \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            --shm-size=1g \
+            -v "$GITHUB_WORKSPACE/output:/app/output" \
+            "${docker_args[@]}" \
+            "$IMAGE_REF" "${pytest_args[@]}" 2>&1 | tee run-info/pytest-console.log
+          code=${PIPESTATUS[0]}
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+
+          # pytest exit codes: https://docs.pytest.org/en/stable/reference/exit-codes.html
+          case $code in
+            0) echo "::notice title=Tests::All selected tests passed"; exit 0 ;;
+            1) echo "::warning title=Tests::Some tests failed; the quality gate decides whether the build passes"; exit 0 ;;
+            2) msg="Test run was interrupted" ;;
+            3) msg="pytest internal error" ;;
+            4) msg="pytest usage error: check PYTEST_EXTRA_ARGS / TEST_MARKERS" ;;
+            5) msg="No tests were collected: check TEST_MARKERS / PYTEST_EXTRA_ARGS" ;;
+            125) msg="Docker could not start the container" ;;
+            137) msg="Container was killed (out of memory or stopped)" ;;
+            *) msg="Unexpected exit code" ;;
+          esac
+          echo "::error title=Test execution failed (exit $code)::$msg"
+          exit "$code"
+
+      - name: Record build info
+        if: always()
+        env:
+          PYTEST_EXIT_CODE: ${{ steps.tests.outputs.exit_code }}
+        run: |
+          mkdir -p run-info
+          image_id=$(docker image inspect --format '{{ .Id }}' "$IMAGE_REF" 2>/dev/null || true)
+          jq -n \
+            --arg commit "$GITHUB_SHA" \
+            --arg ref "$GITHUB_REF" --arg event "$GITHUB_EVENT_NAME" --arg actor "$GITHUB_ACTOR" \
+            --arg repository "$GITHUB_REPOSITORY" \
+            --arg run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --arg run_number "$GITHUB_RUN_NUMBER" --arg run_attempt "$GITHUB_RUN_ATTEMPT" \
+            --arg image "$IMAGE_REF" --arg image_id "$image_id" \
+            --arg markers "$TEST_MARKERS" --arg pytest_args "$PYTEST_EXTRA_ARGS" \
+            --arg exit_code "$PYTEST_EXIT_CODE" \
+            --arg finished_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '$ARGS.named' > run-info/build-info.json
+          cat run-info/build-info.json
+
+      - name: Publish test reports, logs and screenshots
+        if: always()  # also after failed, timed-out or cancelled runs: partial results help diagnose them
+        uses: actions/upload-artifact@v5
+        with:
+          name: ${{ env.RESULTS_ARTIFACT }}
+          path: |
+            output/
+            run-info/
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+          if-no-files-found: warn
+
+      - name: Clean up container, image and secrets
+        if: always()
+        run: |
+          docker rm --force "$CONTAINER_NAME" 2>/dev/null || true
+          docker image rm --force "$IMAGE_REF" 2>/dev/null || true
+          rm -rf "$RUNNER_TEMP/test.env" "$RUNNER_TEMP/image"
+
+  # ---------------------------------------------------------------- 4. Quality gate
+  quality-gate:
+    name: 4. Quality gate
+    needs: [build, test]
+    # Runs after failed tests too (that is what it judges), but not when the run was cancelled or the image never built.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the gate script
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: ci
+
+      - name: Download test results
+        continue-on-error: true  # missing results are reported by the gate itself
+        uses: actions/download-artifact@v6
+        with:
+          name: ${{ env.RESULTS_ARTIFACT }}
+          path: results
+
+      - name: Apply quality gate
+        env:
+          TEST_JOB_RESULT: ${{ needs.test.result }}
+          PYTEST_EXIT_CODE: ${{ needs.test.outputs.exit_code }}
+        run: |
+          {
+            echo "Commit \`$GITHUB_SHA\` · test job: **$TEST_JOB_RESULT** · pytest exit code: \`${PYTEST_EXIT_CODE:-none}\`"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          gate=0
+          python3 ci/quality_gate.py results/output/report/junit.xml || gate=$?
+          # The gate cannot pass a run whose execution itself failed, whatever the thresholds say.
+          if [[ $gate -eq 0 && "$TEST_JOB_RESULT" != "success" ]]; then
+            echo "::error title=Quality gate::Test execution did not complete (test job: $TEST_JOB_RESULT)"
+            exit 2
+          fi
+          exit $gate
+
+  # ---------------------------------------------------------------- 6. Clean up temporary resources
+  cleanup:
+    name: 6. Clean up
+    needs: [validate, build, test, quality-gate]
+    if: always()  # also when a stage failed or the run was cancelled
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write  # to delete this run's temporary image artifact
+    steps:
+      - name: Delete temporary image artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.build.outputs.image_artifact_id }}
+        run: |
+          if [[ -z "$ARTIFACT_ID" ]]; then
+            echo "No image artifact was uploaded; nothing to delete"
+          elif gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" --silent; then
+            echo "Deleted artifact $IMAGE_ARTIFACT ($ARTIFACT_ID)"
+          else
+            echo "::warning title=Cleanup::Could not delete artifact $IMAGE_ARTIFACT; it expires after 1 day"
+          fi
+
+      - name: Pipeline summary
+        env:
+          VALIDATE: ${{ needs.validate.result }}
+          BUILD: ${{ needs.build.result }}
+          TEST: ${{ needs.test.result }}
+          GATE: ${{ needs.quality-gate.result }}
+          PYTEST_EXIT_CODE: ${{ needs.test.outputs.exit_code }}
+        run: |
+          {
+            echo "### Pipeline result for \`$GITHUB_SHA\`"
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| 1. Validate | $VALIDATE |"
+            echo "| 2. Build image | $BUILD |"
+            echo "| 3. Run tests (pytest exit \`${PYTEST_EXIT_CODE:-none}\`) | $TEST |"
+            echo "| 4. Quality gate | $GATE |"
+            echo "| Artifacts | \`$RESULTS_ARTIFACT\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
