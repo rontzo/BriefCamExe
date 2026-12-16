@@ -3,7 +3,7 @@
 # Every run is tied to one commit: the image is tagged with the commit SHA and carries it as an OCI label,
 # artifact names contain the run number and SHA, and run-info/build-info.json records what ran on what.
 #
-# The pipeline runs only when started by hand: repository > Actions > CI > Run workflow.
+# The pipeline runs only when started by hand: repository > Actions > CI/CD Pipeline > Run workflow.
 # (GitHub lists a manually started workflow only when the file exists on the default branch.)
 #
 # Execution parameters (precedence: manual-run input > repository variable > default below).
@@ -23,7 +23,7 @@
 #              Written to a private temp file, never echoed, deleted in cleanup.
 # The workflow token is read-only; only the cleanup job gets actions:write (to delete the temporary image artifact).
 
-name: CI
+name: CI/CD Pipeline
 
 on:
   workflow_dispatch:
@@ -201,6 +201,9 @@ jobs:
       - name: Build image
         id: build
         uses: docker/build-push-action@v6
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false  # no extra *.dockerbuild artifact (not part of the required outputs)
+          DOCKER_BUILD_SUMMARY: false        # no build summary section; the pipeline writes its own summary
         with:
           context: .
           file: docker/Dockerfile

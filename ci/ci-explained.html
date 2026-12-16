@@ -68,7 +68,7 @@ decides pass/fail with a configurable quality gate, saves the evidence, and alwa
 <p>The existing <code>docker/Dockerfile</code> is used as is. Nothing in the tests or the application code was changed.</p>
 
 <h2 id="flow">2. The pipeline at a glance</h2>
-<p>The workflow runs <b>only when started by hand</b> (Actions &rarr; CI &rarr; Run workflow). It does not start on pushes or pull requests.
+<p>The workflow runs <b>only when started by hand</b> (Actions &rarr; CI/CD Pipeline &rarr; Run workflow). It does not start on pushes or pull requests.
 Each stage is a separate <em>job</em>; a job starts only if the ones before it allow it.</p>
 <div class="pipeline">
   <div class="stage"><b>1. Validate</b>parameters, lint, tests load</div><div class="arrow">→</div>
@@ -160,7 +160,7 @@ Two manual runs on the same branch never run in parallel (<code>concurrency</cod
 
 <h2 id="params">4. Configurable parameters</h2>
 <p>Precedence: <b>manual-run input</b> &gt; <b>repository variable</b> &gt; <b>default</b>. Manual inputs appear as a form under
-Actions &rarr; CI &rarr; Run workflow. A repository variable (Settings &rarr; Secrets and variables &rarr; Actions &rarr; Variables) is used when its input is left empty.</p>
+Actions &rarr; CI/CD Pipeline &rarr; Run workflow. A repository variable (Settings &rarr; Secrets and variables &rarr; Actions &rarr; Variables) is used when its input is left empty.</p>
 <table>
   <tr><th>Input / variable</th><th>Default</th><th>Meaning</th></tr>
   <tr><td><code>test_markers</code> / <code>TEST_MARKERS</code></td><td>all</td><td>pytest <code>-m</code> expression: <code>api</code>, <code>webui</code>, <code>api and not negative</code></td></tr>
@@ -210,7 +210,7 @@ Failures are also emitted as <code>::error</code> / <code>::warning</code> annot
 <h2 id="use">8. How to use it</h2>
 <ol>
   <li><b>Commit and push</b> the new files to the default branch (GitHub shows a manual workflow only from there). Nothing runs yet.</li>
-  <li><b>Start a run:</b> repository &rarr; Actions &rarr; CI &rarr; <i>Run workflow</i>, pick a branch, fill in any parameters.</li>
+  <li><b>Start a run:</b> repository &rarr; Actions &rarr; CI/CD Pipeline &rarr; <i>Run workflow</i>, pick a branch, fill in any parameters.</li>
   <li><b>Read the result:</b> open the run, then its <i>Summary</i> page (parameters, image, gate table, stage results). Download the artifact for the HTML report, logs and screenshots.</li>
     <li><b>Run the gate locally:</b> <code>python ci/quality_gate.py output/report/junit.xml</code></li>
 </ol>

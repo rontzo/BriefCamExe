@@ -110,7 +110,7 @@ or from a file (copy `docker/.env.example` to `docker/.env` and edit; Compose re
 
 ## CI pipeline (GitHub Actions)
 
-`.github/workflows/ci.yml` runs **only when started by hand**: Actions > CI > Run workflow, with the parameters below.
+`.github/workflows/ci.yml` runs **only when started by hand**: Actions > CI/CD Pipeline > Run workflow, with the parameters below.
 (GitHub lists a manual workflow only when the file is on the default branch.)
 
 | Stage | What it does | Fails when |
