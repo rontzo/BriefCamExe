@@ -1,0 +1,16 @@
+# Same as the `docker build` + `docker run` commands in README.md, with the options written down once.
+# Run from the project root:
+#   docker compose -f docker/docker-compose.yml run --rm tests             # all tests
+#   docker compose -f docker/docker-compose.yml run --rm tests -m api      # only API tests
+services:
+  tests:
+    build:
+      context: ..                  # project root, so the code is copied into the image
+      dockerfile: docker/Dockerfile
+    image: briefcam-tests:latest
+    shm_size: "1gb"                # Chrome needs more shared memory than Docker's 64 MB default
+    env_file:
+      - path: .env                 # optional (docker/.env): copy .env.example to .env and edit
+        required: false
+    volumes:
+      - ../output:/app/output      # project-root output/: reports, logs, screenshots stay on the host

@@ -3,6 +3,7 @@ from datetime import datetime
 
 import pytest
 from selenium import webdriver
+from selenium.webdriver.chrome.service import Service
 
 from rick_and_morty_component.logger import logger
 from tests.webui.config import WebUiSettings
@@ -22,8 +23,14 @@ def driver(request, ui_settings):
         options.add_argument(f"--window-size={ui_settings.window_size}")  # headless has no screen to maximize
     else:
         options.add_argument("--start-maximized")
-    drv = webdriver.Chrome(options=options)  # Selenium Manager fetches the matching chromedriver
-    logger.info(f"Chrome started (headless={ui_settings.headless})")
+    for arg in ui_settings.chrome_args:  # e.g. --no-sandbox --disable-dev-shm-usage inside Docker
+        options.add_argument(arg)
+    if ui_settings.chrome_binary:
+        options.binary_location = ui_settings.chrome_binary
+    # A fixed chromedriver (Docker image) is used as is; otherwise Selenium Manager fetches the matching one.
+    service = Service(executable_path=ui_settings.chromedriver_path) if ui_settings.chromedriver_path else Service()
+    drv = webdriver.Chrome(options=options, service=service)
+    logger.info(f"Chrome started (headless={ui_settings.headless}, args={ui_settings.chrome_args})")
     try:
         drv.set_page_load_timeout(ui_settings.page_load_timeout)
         yield drv

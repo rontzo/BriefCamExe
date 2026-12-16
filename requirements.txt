@@ -1,3 +1,4 @@
-requests
-selenium
-pytest
+# Pinned for a reproducible image (the versions the suite was developed with).
+requests==2.34.2
+selenium==4.55.0
+pytest==9.2.0
