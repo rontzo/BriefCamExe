@@ -1,4 +1,5 @@
 """Business logic. Works on model objects; the only API call goes through the client."""
+from pathlib import Path
 import random
 
 from .logger import logger
@@ -34,6 +35,7 @@ def get_distinct_characters(client, episode, count=2):
 def save_introductions(characters, filename):
     """Write the introduction of each character to a text file, one per line."""
     try:
+        Path(filename).parent.mkdir(parents=True, exist_ok=True)
         with open(filename, "w", encoding="utf-8") as file:
             for character in characters:
                 file.write(character.introduction() + "\n")

@@ -52,7 +52,7 @@ class Settings:
         retry_status_codes=(429, 500, 502, 503, 504),  # HTTP codes that trigger a retry
         min_characters=30,          # [MIN_CHARACTERS] episode must have at least this many characters
         characters_count=2,         # [CHARACTERS_COUNT] how many distinct characters to select
-        output_file="characters_introduction.txt",  # [OUTPUT_FILE]
+        chars_intro_file="characters_introduction.txt",  # [OUTPUT_FILE] name inside output_dir
         log_level="INFO",           # [LOG_LEVEL] console level (log files always get DEBUG)
         log_format="%(asctime)s %(levelname)-7s %(message)s",
         log_date_format="%H:%M:%S",
@@ -69,11 +69,11 @@ class Settings:
         self.retry_status_codes = retry_status_codes
         self.min_characters = env_int("MIN_CHARACTERS", min_characters)
         self.characters_count = env_int("CHARACTERS_COUNT", characters_count)
-        self.output_file = env_str("OUTPUT_FILE", output_file)
         self.log_level = env_str("LOG_LEVEL", log_level).upper()
         self.log_format = log_format
         self.log_date_format = log_date_format
         self.output_dir = env_path("OUTPUT_DIR", output_dir)
+        self.chars_intro_file = self.output_dir / env_str("OUTPUT_FILE", chars_intro_file)  # absolute OUTPUT_FILE wins
         self.logs_dir = env_path("LOGS_DIR", logs_dir) or self.output_dir / "logs"
         self.report_dir = env_path("REPORT_DIR", report_dir) or self.output_dir / "report"
 
