@@ -23,7 +23,7 @@ def assert_non_valid_character(character):
 
 def test_get_non_existent_character(client, settings):
     logger.info(f"Step 1: request a nonexistent character (id {UNKNOWN_CHARACTER_ID})")
-    character, status_code = client.get_character(f"{settings.api_url}/character/{UNKNOWN_CHARACTER_ID}")
+    character, status_code = client.get_character(settings.character_url(UNKNOWN_CHARACTER_ID))
     logger.info(f"Response: HTTP {status_code}, character={character!r}")
 
     logger.info("Step 2: an empty character is returned")

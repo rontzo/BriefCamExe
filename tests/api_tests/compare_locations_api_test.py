@@ -18,8 +18,8 @@ LOCATION_COMPARISON_CASES = [
 
 def get_characters(client, settings, id1, id2):
     """Fetch the two characters from the API."""
-    character1, _ = client.get_character(f"{settings.api_url}/character/{id1}")
-    character2, _ = client.get_character(f"{settings.api_url}/character/{id2}")
+    character1, _ = client.get_character(settings.character_url(id1))
+    character2, _ = client.get_character(settings.character_url(id2))
     return character1, character2
 
 

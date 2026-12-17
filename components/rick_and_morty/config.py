@@ -46,6 +46,7 @@ class Settings:
         base_url="https://rickandmortyapi.com",  # [BASE_URL] site root, shared by the API and web UI tests
         api_path="/api",            # [API_PATH] added to base_url to get the REST API root
         episodes_path="/episode",   # added to api_url to get the episodes
+        characters_path="/character",  # added to api_url to get the characters
         timeout=10,                 # [TIMEOUT] seconds, for every request
         retries=3,                  # [RETRIES] retries on connection errors and 429/5xx
         backoff_factor=0.5,         # [BACKOFF_FACTOR] wait grows: 0.5s, 1s, 2s ...
@@ -63,6 +64,7 @@ class Settings:
         self.base_url = env_str("BASE_URL", base_url)
         self.api_path = env_str("API_PATH", api_path)
         self.episodes_path = episodes_path
+        self.characters_path = characters_path
         self.timeout = env_float("TIMEOUT", timeout)
         self.retries = env_int("RETRIES", retries)
         self.backoff_factor = env_float("BACKOFF_FACTOR", backoff_factor)
@@ -80,3 +82,6 @@ class Settings:
     @property
     def api_url(self):
         return self.base_url.rstrip("/") + self.api_path
+
+    def character_url(self, character_id):
+        return f"{self.api_url}{self.characters_path}/{character_id}"

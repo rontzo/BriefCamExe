@@ -1,6 +1,5 @@
 """Positive API test: retrieving a character from the real API."""
 import random
-
 import pytest
 
 from components.rick_and_morty import Character
@@ -11,10 +10,12 @@ pytestmark = [pytest.mark.api, pytest.mark.positive]  # run with: pytest -m api 
 
 MAX_CHARACTER_ID = 826  # the API has 826 characters (the negative test uses 999 as non-existing)
 
-REQUIRED_ATTRIBUTES = ("id", "name", "status", "species", "location", "image_url")
-STRING_ATTRIBUTES = ("name", "status", "species", "location", "image_url")
-VALID_STATUSES = ("Alive", "Dead", "unknown")
+REQUIRED_ATTRIBUTES = (Character.ID, Character.NAME, Character.STATUS,
+                       Character.SPECIES, Character.LOCATION, Character.IMAGE_URL)
+STRING_ATTRIBUTES = [Character.NAME, Character.STATUS, Character.SPECIES, Character.LOCATION, Character.IMAGE_URL]
 IMAGE_EXTENSIONS = (".jpeg", ".jpg", ".png")
+IMAGE_URL_PREFIX = "https://"
+HTTP_OK = 200
 
 
 def assert_has_required_attributes(character):
@@ -23,18 +24,18 @@ def assert_has_required_attributes(character):
 
 
 def assert_attribute_types(character):
-    check.assert_attribute_type(character, "id", int)
+    check.assert_attribute_type(character, Character.ID, int)
     for attribute in STRING_ATTRIBUTES:
         check.assert_attribute_type(character, attribute, str)
 
 
 def assert_valid_status(character):
-    check.assert_in(character.status, VALID_STATUSES, "status")
+    check.assert_in(character.status, Character.VALID_STATUSES, Character.STATUS)
 
 
 def assert_valid_image_url(character):
-    check.assert_starts_with(character.image_url, "https://", "image URL")
-    check.assert_ends_with(character.image_url, IMAGE_EXTENSIONS, "image URL")
+    check.assert_starts_with(character.image_url, IMAGE_URL_PREFIX, Character.IMAGE_URL)
+    check.assert_ends_with(character.image_url, IMAGE_EXTENSIONS, Character.IMAGE_URL)
 
 
 def assert_valid_character(character):
@@ -52,11 +53,11 @@ def test_get_random_character(client, settings):
     logger.info(f"Random character id: {character_id}")
 
     logger.info("Step 2: fetch the character")
-    character, status_code = client.get_character(f"{settings.api_url}/character/{character_id}")
+    character, status_code = client.get_character(settings.character_url(character_id))
     logger.info(f"Fetched id={character.id} name={character.name!r} status={character.status!r} location={character.location!r} (HTTP {status_code})")
 
     logger.info("Step 3: status code is 200")
-    check.assert_equal(status_code, 200, "HTTP status")
+    check.assert_equal(status_code, HTTP_OK, "HTTP status")
 
     logger.info("Step 4: response is a Character object")
     check.assert_is_instance(character, Character)

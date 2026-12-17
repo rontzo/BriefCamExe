@@ -20,6 +20,20 @@ class Episode:
 
 
 class Character:
+    # attribute names - single source of truth for code (and tests) that refers to them by name
+    ID = "id"
+    NAME = "name"
+    STATUS = "status"
+    SPECIES = "species"
+    LOCATION = "location"
+    IMAGE_URL = "image_url"
+
+    # possible values of the status attribute
+    STATUS_ALIVE = "Alive"
+    STATUS_DEAD = "Dead"
+    STATUS_UNKNOWN = "unknown"
+    VALID_STATUSES = (STATUS_ALIVE, STATUS_DEAD, STATUS_UNKNOWN)
+
     def __init__(self, id, name, status, species, location, image_url):
         self.id = id
         self.name = name
@@ -42,9 +56,9 @@ class Character:
 
     def introduction(self):
         """Return a short human-readable introduction of the character."""
-        if self.status == "Alive":
+        if self.status == self.STATUS_ALIVE:
             status_text = "is alive"
-        elif self.status == "Dead":
+        elif self.status == self.STATUS_DEAD:
             status_text = "is dead"
         else:
             status_text = "has an unknown status"
