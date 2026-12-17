@@ -1,6 +1,6 @@
 """The project's main logger. Every module, script and test logs through `logger` (no print).
 
-This module only holds the mechanics; the values (level, format, folders) come from Settings.
+This module only holds the mechanics; the values (level, format, folders) come from MainSettings.
 - `setup_logging(settings)` shows the log on the console (used by main.py).
 - `add_file_handler(path, settings)` / `remove_handler()` write a log file (used by the tests).
 """

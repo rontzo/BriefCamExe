@@ -1,7 +1,7 @@
-"""Configurable parameters. Change the defaults here, or pass other values to Settings(...).
+"""Configurable parameters. Change the defaults here, or pass other values to MainSettings(...).
 
 Every parameter can also be set by an environment variable (listed next to it, for example TIMEOUT=20).
-Precedence: environment variable > argument passed to Settings(...) > default below.
+Precedence: environment variable > argument passed to MainSettings(...) > default below.
 An unset or empty variable is ignored. This is how the Docker image is configured.
 """
 import os
@@ -40,7 +40,7 @@ def env_path(name, value):
     return Path(raw) if raw else None
 
 
-class Settings:
+class MainSettings:
     def __init__(
         self,
         base_url="https://rickandmortyapi.com",  # [BASE_URL] site root, shared by the API and web UI tests

@@ -5,7 +5,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from .config import Settings
+from .config import MainSettings
 from .logger import logger
 from .models import Character, Episode
 
@@ -38,7 +38,7 @@ class ApiError(Exception):
 
 class RickAndMortyClientAPI:
     def __init__(self, settings=None):
-        self.settings = settings or Settings()
+        self.settings = settings or MainSettings()
         self.session = requests.Session()  # one session = connection is reused
 
         retry = Retry(

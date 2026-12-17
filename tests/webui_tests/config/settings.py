@@ -3,7 +3,7 @@
 Every parameter can also be set by the environment variable in [brackets] (for example HEADLESS=true).
 Precedence: environment variable > argument passed to WebUiSettings(...) > default below.
 """
-from components.rick_and_morty import Settings
+from components.rick_and_morty import MainSettings
 from components.rick_and_morty.config import env_bool, env_float, env_path, env_str
 
 
@@ -22,13 +22,13 @@ class WebUiSettings:
         chromedriver_path=None,         # [CHROMEDRIVER_PATH] path of chromedriver; default: Selenium Manager downloads it
         chrome_args="",                 # [CHROME_ARGS] extra Chrome switches, space separated (e.g. "--no-sandbox")
     ):
-        api_settings = Settings()
-        self.base_url = env_str("BASE_URL", base_url or api_settings.base_url)
+        main_settings = MainSettings()
+        self.base_url = env_str("BASE_URL", base_url or main_settings.base_url)
         self.headless = env_bool("HEADLESS", headless)
         self.wait_timeout = env_float("WAIT_TIMEOUT", wait_timeout)
         self.page_load_timeout = env_float("PAGE_LOAD_TIMEOUT", page_load_timeout)
         self.window_size = env_str("WINDOW_SIZE", window_size)
-        self.output_dir = env_path("OUTPUT_DIR", output_dir) or api_settings.output_dir
+        self.output_dir = env_path("OUTPUT_DIR", output_dir) or main_settings.output_dir
         self.artifacts_dir = env_path("ARTIFACTS_DIR", artifacts_dir) or self.output_dir / "failures"
         self.screenshots_dir = env_path("SCREENSHOTS_DIR", screenshots_dir) or self.output_dir / "screenshots"
         self.chrome_binary = env_str("CHROME_BINARY", chrome_binary)

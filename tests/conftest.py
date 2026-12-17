@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from components.rick_and_morty import Settings, RickAndMortyClientAPI
+from components.rick_and_morty import MainSettings, RickAndMortyClientAPI
 from components.rick_and_morty.logger import add_file_handler, logger, remove_handler
 from reporting.report_data_collector import ReportPlugin, log_file_name
 
@@ -26,7 +26,7 @@ def clean_output_dir(output_dir):
 
 def pytest_configure(config):
     """Start each run with an empty output folder, then write output/report/report.html at the end."""
-    settings = Settings()
+    settings = MainSettings()
     if not hasattr(config, "workerinput"):  # with pytest-xdist only the main process cleans, not each worker
         clean_output_dir(settings.output_dir)
     config.pluginmanager.register(ReportPlugin(settings), "test-run-report")
@@ -60,7 +60,7 @@ def pytest_runtest_protocol(item, nextitem):
     A hook, not a fixture, so the log also covers module/session fixtures that run before the test
     (for example the API call that fetches the character) and the teardown.
     """
-    settings = Settings()
+    settings = MainSettings()
     handler = add_file_handler(settings.logs_dir / log_file_name(item.name), settings)
     started = time.perf_counter()
     markers = ", ".join(sorted(m.name for m in item.iter_markers() if m.name in KNOWN_MARKERS)) or "-"
@@ -88,7 +88,7 @@ pytest.register_assert_rewrite("helpers.assertions")
 @pytest.fixture(scope="session")
 def settings():
     # Fewer retries and short backoff: a broken network should fail fast in tests.
-    return Settings(retries=1, backoff_factor=0.1, timeout=10)
+    return MainSettings(retries=1, backoff_factor=0.1, timeout=10)
 
 
 @pytest.fixture(scope="session")
