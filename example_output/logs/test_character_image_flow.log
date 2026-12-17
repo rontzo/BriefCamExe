@@ -1,0 +1,20 @@
+17/12/2026 18:29:27 INFO    ======================================================================
+17/12/2026 18:29:27 INFO    START tests/webui_tests/tests/test_character_image.py::TestCharacterImage::test_character_image_flow
+17/12/2026 18:29:27 INFO    markers: webui | python 3.12.0 | Windows-11-10.0.26300-SP0
+17/12/2026 18:29:27 INFO    base_url=https://rickandmortyapi.com timeout=10.0s retries=3
+17/12/2026 18:29:28 INFO    Chrome started (headless=False, args=[])
+17/12/2026 18:29:28 INFO    SETUP    passed in 1.08s
+17/12/2026 18:29:28 INFO    GET https://rickandmortyapi.com/api/character params=None
+17/12/2026 18:29:28 INFO    <- 200 OK in 29ms, 19496 bytes, application/json; charset=utf-8
+17/12/2026 18:29:28 DEBUG   response body: {"info":{"count":826,"pages":42,"next":"https://rickandmortyapi.com/api/character?page=2","prev":null},"results":[{"id":1,"name":"Rick Sanchez","status":"Alive","species":"Human","type":"","gender":"Male","origin":{"name":"Earth (C-137)","url":"https://rickandmortyapi.com/api/location/1"},"location":{"name":"Citadel of Ricks","url":"https://rickandmortyapi.com/api/location/3"},"image":"https://rickandmortyapi.com/api/character/avatar/1.jpeg","episode":["https://rickandmortyapi.com/api/episode/1"... (18996 more characters)
+17/12/2026 18:29:28 INFO    GET https://rickandmortyapi.com/api/character/683 params=None
+17/12/2026 18:29:28 INFO    <- 200 OK in 87ms, 504 bytes, application/json; charset=utf-8
+17/12/2026 18:29:28 DEBUG   response body: {"id":683,"name":"Evolved Narnian","status":"Alive","species":"Humanoid","type":"Narnian","gender":"Male","origin":{"name":"Narnia Dimension","url":"https://rickandmortyapi.com/api/location/110"},"location":{"name":"Narnia Dimension","url":"https://rickandmortyapi.com/api/location/110"},"image":"https://rickandmortyapi.com/api/character/avatar/683.jpeg","episode":["https://rickandmortyapi.com/api/episode/42"],"url":"https://rickandmortyapi.com/api/character/683","created":"2021-10-16T13:41:40.40... (4 more characters)
+17/12/2026 18:29:28 INFO    Character 683 (Evolved Narnian) image URL: https://rickandmortyapi.com/api/character/avatar/683.jpeg
+17/12/2026 18:29:28 INFO    Opening https://rickandmortyapi.com/api/character/avatar/683.jpeg
+17/12/2026 18:29:29 INFO    Screenshot saved: C:\Data\Repos\BriefCamExe\output\screenshots\Evolved_Narnian-683-20261217_182929.png
+17/12/2026 18:29:29 INFO    CALL     passed in 0.47s
+17/12/2026 18:29:31 INFO    Chrome closed
+17/12/2026 18:29:31 INFO    TEARDOWN passed in 2.16s
+17/12/2026 18:29:31 INFO    END test_character_image_flow: PASSED in 3.72s
+17/12/2026 18:29:31 INFO    ======================================================================

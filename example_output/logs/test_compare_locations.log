@@ -1,0 +1,23 @@
+17/12/2026 18:29:26 INFO    ======================================================================
+17/12/2026 18:29:26 INFO    START tests/api_tests/compare_locations_api_test.py::test_compare_locations
+17/12/2026 18:29:27 INFO    markers: api, compare_locations | python 3.12.0 | Windows-11-10.0.26300-SP0
+17/12/2026 18:29:27 INFO    base_url=https://rickandmortyapi.com timeout=10.0s retries=3
+17/12/2026 18:29:27 INFO    SETUP    passed in 0.00s
+17/12/2026 18:29:27 INFO    GET https://rickandmortyapi.com/api/character/1 params=None
+17/12/2026 18:29:27 INFO    <- 200 OK in 362ms, 2719 bytes, application/json; charset=utf-8
+17/12/2026 18:29:27 DEBUG   response body: {"id":1,"name":"Rick Sanchez","status":"Alive","species":"Human","type":"","gender":"Male","origin":{"name":"Earth (C-137)","url":"https://rickandmortyapi.com/api/location/1"},"location":{"name":"Citadel of Ricks","url":"https://rickandmortyapi.com/api/location/3"},"image":"https://rickandmortyapi.com/api/character/avatar/1.jpeg","episode":["https://rickandmortyapi.com/api/episode/1","https://rickandmortyapi.com/api/episode/2","https://rickandmortyapi.com/api/episode/3","https://rickandmortyapi.... (2219 more characters)
+17/12/2026 18:29:27 INFO    GET https://rickandmortyapi.com/api/character/2 params=None
+17/12/2026 18:29:27 INFO    <- 200 OK in 39ms, 2670 bytes, application/json; charset=utf-8
+17/12/2026 18:29:27 DEBUG   response body: {"id":2,"name":"Morty Smith","status":"Alive","species":"Human","type":"","gender":"Male","origin":{"name":"unknown","url":""},"location":{"name":"Citadel of Ricks","url":"https://rickandmortyapi.com/api/location/3"},"image":"https://rickandmortyapi.com/api/character/avatar/2.jpeg","episode":["https://rickandmortyapi.com/api/episode/1","https://rickandmortyapi.com/api/episode/2","https://rickandmortyapi.com/api/episode/3","https://rickandmortyapi.com/api/episode/4","https://rickandmortyapi.com/a... (2170 more characters)
+17/12/2026 18:29:27 INFO    CHECK equal: compare 1 and 2
+17/12/2026 18:29:27 INFO    GET https://rickandmortyapi.com/api/character/1 params=None
+17/12/2026 18:29:27 INFO    <- 200 OK in 19ms, 2719 bytes, application/json; charset=utf-8
+17/12/2026 18:29:27 DEBUG   response body: {"id":1,"name":"Rick Sanchez","status":"Alive","species":"Human","type":"","gender":"Male","origin":{"name":"Earth (C-137)","url":"https://rickandmortyapi.com/api/location/1"},"location":{"name":"Citadel of Ricks","url":"https://rickandmortyapi.com/api/location/3"},"image":"https://rickandmortyapi.com/api/character/avatar/1.jpeg","episode":["https://rickandmortyapi.com/api/episode/1","https://rickandmortyapi.com/api/episode/2","https://rickandmortyapi.com/api/episode/3","https://rickandmortyapi.... (2219 more characters)
+17/12/2026 18:29:27 INFO    GET https://rickandmortyapi.com/api/character/3 params=None
+17/12/2026 18:29:27 INFO    <- 200 OK in 41ms, 2352 bytes, application/json; charset=utf-8
+17/12/2026 18:29:27 DEBUG   response body: {"id":3,"name":"Summer Smith","status":"Alive","species":"Human","type":"","gender":"Female","origin":{"name":"Earth (Replacement Dimension)","url":"https://rickandmortyapi.com/api/location/20"},"location":{"name":"Earth (Replacement Dimension)","url":"https://rickandmortyapi.com/api/location/20"},"image":"https://rickandmortyapi.com/api/character/avatar/3.jpeg","episode":["https://rickandmortyapi.com/api/episode/6","https://rickandmortyapi.com/api/episode/7","https://rickandmortyapi.com/api/epi... (1852 more characters)
+17/12/2026 18:29:27 INFO    CHECK equal: compare 1 and 3
+17/12/2026 18:29:27 INFO    CALL     passed in 0.47s
+17/12/2026 18:29:27 INFO    TEARDOWN passed in 0.00s
+17/12/2026 18:29:27 INFO    END test_compare_locations: PASSED in 0.56s
+17/12/2026 18:29:27 INFO    ======================================================================

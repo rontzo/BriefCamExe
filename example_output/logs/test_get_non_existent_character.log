@@ -1,0 +1,25 @@
+17/12/2026 18:29:27 INFO    ======================================================================
+17/12/2026 18:29:27 INFO    START tests/api_tests/negative_api_test.py::test_get_non_existent_character
+17/12/2026 18:29:27 INFO    markers: api, negative | python 3.12.0 | Windows-11-10.0.26300-SP0
+17/12/2026 18:29:27 INFO    base_url=https://rickandmortyapi.com timeout=10.0s retries=3
+17/12/2026 18:29:27 INFO    SETUP    passed in 0.00s
+17/12/2026 18:29:27 INFO    Step 1: request a nonexistent character (id 999)
+17/12/2026 18:29:27 INFO    GET https://rickandmortyapi.com/api/character/999 params=None
+17/12/2026 18:29:27 INFO    <- 404 Not Found in 43ms, 31 bytes, application/json; charset=utf-8
+17/12/2026 18:29:27 ERROR   GET https://rickandmortyapi.com/api/character/999 failed after 44ms (HTTPError, status=404): 404 Client Error: Not Found for url: https://rickandmortyapi.com/api/character/999
+17/12/2026 18:29:27 WARNING Character not found: https://rickandmortyapi.com/api/character/999
+17/12/2026 18:29:27 INFO    Response: HTTP 404, character=<components.rick_and_morty.models.Character object at 0x0000024EC0817A70>
+17/12/2026 18:29:27 INFO    Step 2: an empty character is returned
+17/12/2026 18:29:27 INFO    CHECK is_instance: Character
+17/12/2026 18:29:27 INFO    CHECK equal: id
+17/12/2026 18:29:27 INFO    CHECK equal: name
+17/12/2026 18:29:27 INFO    CHECK equal: status
+17/12/2026 18:29:27 INFO    CHECK equal: species
+17/12/2026 18:29:27 INFO    CHECK equal: location
+17/12/2026 18:29:27 INFO    CHECK equal: image_url
+17/12/2026 18:29:27 INFO    Step 3: status code is 404
+17/12/2026 18:29:27 INFO    CHECK equal: HTTP status
+17/12/2026 18:29:27 INFO    CALL     passed in 0.05s
+17/12/2026 18:29:27 INFO    TEARDOWN passed in 0.00s
+17/12/2026 18:29:27 INFO    END test_get_non_existent_character: PASSED in 0.05s
+17/12/2026 18:29:27 INFO    ======================================================================

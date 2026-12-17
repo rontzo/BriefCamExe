@@ -1,0 +1,61 @@
+17/12/2026 18:29:27 INFO    ======================================================================
+17/12/2026 18:29:27 INFO    START tests/api_tests/positive_api_test.py::test_get_random_character
+17/12/2026 18:29:27 INFO    markers: api, positive | python 3.12.0 | Windows-11-10.0.26300-SP0
+17/12/2026 18:29:27 INFO    base_url=https://rickandmortyapi.com timeout=10.0s retries=3
+17/12/2026 18:29:27 INFO    SETUP    passed in 0.00s
+17/12/2026 18:29:27 INFO    Step 1: choose a random existing character id
+17/12/2026 18:29:27 INFO    GET https://rickandmortyapi.com/api/character params=None
+17/12/2026 18:29:27 INFO    <- 200 OK in 25ms, 19496 bytes, application/json; charset=utf-8
+17/12/2026 18:29:27 DEBUG   response body: {"info":{"count":826,"pages":42,"next":"https://rickandmortyapi.com/api/character?page=2","prev":null},"results":[{"id":1,"name":"Rick Sanchez","status":"Alive","species":"Human","type":"","gender":"Male","origin":{"name":"Earth (C-137)","url":"https://rickandmortyapi.com/api/location/1"},"location":{"name":"Citadel of Ricks","url":"https://rickandmortyapi.com/api/location/3"},"image":"https://rickandmortyapi.com/api/character/avatar/1.jpeg","episode":["https://rickandmortyapi.com/api/episode/1"... (18996 more characters)
+17/12/2026 18:29:27 INFO    Random character id: 679
+17/12/2026 18:29:27 INFO    Step 2: fetch the character
+17/12/2026 18:29:27 INFO    GET https://rickandmortyapi.com/api/character/679 params=None
+17/12/2026 18:29:27 INFO    <- 200 OK in 108ms, 506 bytes, application/json; charset=utf-8
+17/12/2026 18:29:27 DEBUG   response body: {"id":679,"name":"Japheth's Grandson","status":"Dead","species":"Humanoid","type":"Narnian","gender":"Male","origin":{"name":"Narnia Dimension","url":"https://rickandmortyapi.com/api/location/110"},"location":{"name":"Narnia Dimension","url":"https://rickandmortyapi.com/api/location/110"},"image":"https://rickandmortyapi.com/api/character/avatar/679.jpeg","episode":["https://rickandmortyapi.com/api/episode/42"],"url":"https://rickandmortyapi.com/api/character/679","created":"2021-10-16T13:14:41.... (6 more characters)
+17/12/2026 18:29:27 INFO    Fetched id=679 name="Japheth's Grandson" status='Dead' location='Narnia Dimension' (HTTP 200)
+17/12/2026 18:29:27 INFO    Step 3: status code is 200
+17/12/2026 18:29:27 INFO    CHECK equal: HTTP status
+17/12/2026 18:29:27 INFO    Step 4: response is a Character object
+17/12/2026 18:29:27 INFO    CHECK is_instance: Character
+17/12/2026 18:29:27 INFO    Step 5: the requested character is returned
+17/12/2026 18:29:27 INFO    CHECK equal: character id
+17/12/2026 18:29:27 INFO    Step 6: required attributes are present and not empty
+17/12/2026 18:29:27 INFO    CHECK attribute_present: id
+17/12/2026 18:29:27 INFO    CHECK attribute_present: name
+17/12/2026 18:29:27 INFO    CHECK attribute_present: status
+17/12/2026 18:29:27 INFO    CHECK attribute_present: species
+17/12/2026 18:29:27 INFO    CHECK attribute_present: location
+17/12/2026 18:29:27 INFO    CHECK attribute_present: image_url
+17/12/2026 18:29:27 INFO    Step 7: attribute types are correct
+17/12/2026 18:29:27 INFO    CHECK attribute_type: id is int
+17/12/2026 18:29:27 INFO    CHECK attribute_type: name is str
+17/12/2026 18:29:27 INFO    CHECK attribute_type: status is str
+17/12/2026 18:29:27 INFO    CHECK attribute_type: species is str
+17/12/2026 18:29:27 INFO    CHECK attribute_type: location is str
+17/12/2026 18:29:27 INFO    CHECK attribute_type: image_url is str
+17/12/2026 18:29:27 INFO    Step 8: status is a valid value
+17/12/2026 18:29:27 INFO    CHECK in: status
+17/12/2026 18:29:27 INFO    Step 9: image URL looks like an image link
+17/12/2026 18:29:27 INFO    CHECK starts_with: image_url
+17/12/2026 18:29:27 INFO    CHECK ends_with: image_url
+17/12/2026 18:29:27 INFO    Step 10: character is fully valid
+17/12/2026 18:29:27 INFO    CHECK is_instance: Character
+17/12/2026 18:29:27 INFO    CHECK attribute_present: id
+17/12/2026 18:29:27 INFO    CHECK attribute_present: name
+17/12/2026 18:29:27 INFO    CHECK attribute_present: status
+17/12/2026 18:29:27 INFO    CHECK attribute_present: species
+17/12/2026 18:29:27 INFO    CHECK attribute_present: location
+17/12/2026 18:29:27 INFO    CHECK attribute_present: image_url
+17/12/2026 18:29:27 INFO    CHECK attribute_type: id is int
+17/12/2026 18:29:27 INFO    CHECK attribute_type: name is str
+17/12/2026 18:29:27 INFO    CHECK attribute_type: status is str
+17/12/2026 18:29:27 INFO    CHECK attribute_type: species is str
+17/12/2026 18:29:27 INFO    CHECK attribute_type: location is str
+17/12/2026 18:29:27 INFO    CHECK attribute_type: image_url is str
+17/12/2026 18:29:27 INFO    CHECK in: status
+17/12/2026 18:29:27 INFO    CHECK starts_with: image_url
+17/12/2026 18:29:27 INFO    CHECK ends_with: image_url
+17/12/2026 18:29:27 INFO    CALL     passed in 0.14s
+17/12/2026 18:29:27 INFO    TEARDOWN passed in 0.00s
+17/12/2026 18:29:27 INFO    END test_get_random_character: PASSED in 0.15s
+17/12/2026 18:29:27 INFO    ======================================================================
