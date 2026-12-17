@@ -117,6 +117,8 @@ docker run --rm --shm-size=1g -v "$(pwd)/output:/app/output" briefcam-tests
 docker run --rm --shm-size=1g -v "${PWD}/output:/app/output" briefcam-tests -m api
 ```
 
+> These `docker run` commands are meant for running on a desktop machine (Docker Desktop on Windows/macOS, or Docker on a Linux desktop). They are the simple local form. The GitHub Actions pipeline (Option C) uses a different command with extra options for file ownership, secrets and reporting, so don't copy these into CI.
+
 > `${PWD}` only works in PowerShell. In cmd.exe it is passed literally and Docker fails with "includes invalid characters for a local volume name".
 
 - `--shm-size=1g` gives Chrome enough shared memory. Without it, Chrome can crash in Docker.
