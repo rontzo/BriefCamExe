@@ -9,6 +9,10 @@ class ImagePage(BasePage):
     # Dynamic XPath: Chrome wraps a directly opened image in <img src="<the url>">
     IMAGE_XPATH = "//img[@src='{src}']"
 
+    def __init__(self, driver, timeout: int = 15):
+        super().__init__(driver, timeout)
+        self.image_url = None
+
     def open_image(self, image_url: str):
         self.image_url = image_url
         self.open(image_url)
@@ -17,6 +21,8 @@ class ImagePage(BasePage):
 
     @property
     def image_locator(self):
+        if self.image_url is None:
+            raise PageError("No image opened yet: call open_image() first")
         return By.XPATH, self.IMAGE_XPATH.format(src=self.image_url)
 
     @property

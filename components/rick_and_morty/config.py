@@ -56,7 +56,7 @@ class Settings:
         chars_intro_file="characters_introduction.txt",  # [OUTPUT_FILE] name inside output_dir
         log_level="INFO",           # [LOG_LEVEL] console level (log files always get DEBUG)
         log_format="%(asctime)s %(levelname)-7s %(message)s",
-        log_date_format="%H:%M:%S",
+        log_date_format="%d/%m/%Y %H:%M:%S",
         output_dir=PROJECT_ROOT / "output",  # [OUTPUT_DIR] everything the tests produce
         logs_dir=None,              # [LOGS_DIR] test log files; default: <output_dir>/logs
         report_dir=None,            # [REPORT_DIR] test run report; default: <output_dir>/report
