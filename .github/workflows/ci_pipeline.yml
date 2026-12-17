@@ -6,17 +6,11 @@
 # The pipeline runs only when started by hand: repository > Actions > CI/CD Pipeline > Run workflow.
 # (GitHub lists a manually started workflow only when the file exists on the default branch.)
 #
-# Execution parameters (precedence: manual-run input > repository variable > default below).
-# A repository variable (Settings > Secrets and variables > Actions > Variables) is used when its input is left empty;
-# GATE_MAX_SKIPPED has no input (manual runs allow 10), so it is set by variable only.
-#   TEST_MARKERS          pytest -m expression, e.g. "api" or "api and not negative"   (empty = all tests)
-#   PYTEST_EXTRA_ARGS     extra pytest arguments, e.g. "-k status --maxfail=3"          (empty = none)
-#   BASE_URL, LOG_LEVEL   passed to the tests (see README "Configuration")
-#   GATE_MIN_PASS_RATE    % of executed tests that must pass                            (default 100)
-#   GATE_MAX_FAILURES     max failed + errored tests, -1 = no limit                     (default 0)
-#   GATE_MAX_SKIPPED      max skipped tests, -1 = no limit                              (default -1)
-#   GATE_MIN_TESTS        min executed tests, so an empty run cannot pass               (default 1)
-#   ARTIFACT_RETENTION_DAYS, TEST_TIMEOUT_MINUTES
+# Execution parameters (manual-run inputs, all about the tests):
+#   test_markers   pytest -m expression, e.g. "api", "webui", "api and not negative"   (empty = all tests)
+#   log_level      console log level: INFO, DEBUG, WARNING, ERROR                        (default INFO)
+#   min_pass_rate  % of executed tests that must pass for the build to pass              (default 100)
+# Fixed pipeline settings (see env below): Chrome always runs headless (image default), the gate fails an empty run, reports are kept 14 days.
 #
 # Secrets (optional; Settings > Secrets and variables > Actions > Secrets):
 #   TEST_ENV   dotenv-format text (NAME=value lines, like infra/docker/.env.example) given to the test container.
@@ -32,39 +26,15 @@ on:
         description: "pytest -m expression (empty = all tests), e.g. api, webui, 'api and not negative'"
         type: string
         default: ""
-      pytest_args:
-        description: "Extra pytest arguments, e.g. -k status --maxfail=3"
-        type: string
-        default: ""
-      base_url:
-        description: "Site under test (empty = default from the code)"
-        type: string
-        default: ""
       log_level:
         description: "Console log level"
         type: choice
         options: [INFO, DEBUG, WARNING, ERROR]
         default: INFO
       min_pass_rate:
-        description: "Quality gate: minimum pass rate in % (0-100)"
+        description: "Quality gate: minimum pass rate of executed tests in % (0-100)"
         type: string
         default: "100"
-      max_failures:
-        description: "Quality gate: maximum failed + errored tests (-1 = no limit)"
-        type: string
-        default: "0"
-      min_tests:
-        description: "Quality gate: minimum number of executed tests"
-        type: string
-        default: "1"
-      test_timeout_minutes:
-        description: "Abort the test run after this many minutes"
-        type: string
-        default: "30"
-      artifact_retention_days:
-        description: "Keep test reports, logs and screenshots for this many days"
-        type: string
-        default: "14"
 
 # Least privilege by default; jobs that need more ask for it themselves.
 permissions:
@@ -80,16 +50,15 @@ env:
   IMAGE_ARTIFACT: docker-image-${{ github.run_id }}-${{ github.run_attempt }}
   RESULTS_ARTIFACT: test-results-${{ github.run_number }}
   # Configurable execution parameters (string inputs, so "0" is kept and not treated as empty).
-  TEST_MARKERS: ${{ inputs.test_markers || vars.TEST_MARKERS || '' }}
-  PYTEST_EXTRA_ARGS: ${{ inputs.pytest_args || vars.PYTEST_EXTRA_ARGS || '' }}
-  TEST_BASE_URL: ${{ inputs.base_url || vars.BASE_URL || '' }}
-  TEST_LOG_LEVEL: ${{ inputs.log_level || vars.LOG_LEVEL || 'INFO' }}
-  GATE_MIN_PASS_RATE: ${{ inputs.min_pass_rate || vars.GATE_MIN_PASS_RATE || '100' }}
-  GATE_MAX_FAILURES: ${{ inputs.max_failures || vars.GATE_MAX_FAILURES || '0' }}
-  GATE_MAX_SKIPPED: ${{ vars.GATE_MAX_SKIPPED || '-1' }}  # repository variable only (manual runs allow 10 inputs)
-  GATE_MIN_TESTS: ${{ inputs.min_tests || vars.GATE_MIN_TESTS || '1' }}
-  TEST_TIMEOUT_MINUTES: ${{ inputs.test_timeout_minutes || vars.TEST_TIMEOUT_MINUTES || '30' }}
-  ARTIFACT_RETENTION_DAYS: ${{ inputs.artifact_retention_days || vars.ARTIFACT_RETENTION_DAYS || '14' }}
+  TEST_MARKERS: ${{ inputs.test_markers }}
+  TEST_LOG_LEVEL: ${{ inputs.log_level || 'INFO' }}
+  GATE_MIN_PASS_RATE: ${{ inputs.min_pass_rate || '100' }}
+  # Fixed settings: only the pass rate decides, and a run that executed nothing never passes.
+  GATE_MAX_FAILURES: "-1"
+  GATE_MAX_SKIPPED: "-1"
+  GATE_MIN_TESTS: "1"
+  TEST_TIMEOUT_MINUTES: "30"
+  ARTIFACT_RETENTION_DAYS: "14"
 
 jobs:
   # ---------------------------------------------------------------- 1. Code validation and dependency setup
@@ -103,27 +72,14 @@ jobs:
         run: |
           set -u
           errors=0
-          check_int() {  # name value min
-            if ! [[ "$2" =~ ^-?[0-9]+$ ]] || (( $2 < $3 )); then
-              echo "::error title=Invalid parameter::$1='$2' must be an integer >= $3"; errors=1
-            fi
-          }
           if ! [[ "$GATE_MIN_PASS_RATE" =~ ^[0-9]+(\.[0-9]+)?$ ]] || ! awk -v r="$GATE_MIN_PASS_RATE" 'BEGIN { exit !(r <= 100) }'; then
             echo "::error title=Invalid parameter::GATE_MIN_PASS_RATE='$GATE_MIN_PASS_RATE' must be a number from 0 to 100"; errors=1
-          fi
-          check_int GATE_MAX_FAILURES "$GATE_MAX_FAILURES" -1
-          check_int GATE_MAX_SKIPPED "$GATE_MAX_SKIPPED" -1
-          check_int GATE_MIN_TESTS "$GATE_MIN_TESTS" 0
-          check_int TEST_TIMEOUT_MINUTES "$TEST_TIMEOUT_MINUTES" 1
-          check_int ARTIFACT_RETENTION_DAYS "$ARTIFACT_RETENTION_DAYS" 1
-          if [[ -n "$TEST_BASE_URL" && ! "$TEST_BASE_URL" =~ ^https?:// ]]; then
-            echo "::error title=Invalid parameter::BASE_URL must start with http:// or https://"; errors=1
           fi
           {
             echo "### Execution parameters"
             echo "| Parameter | Value |"
             echo "|---|---|"
-            for name in TEST_MARKERS PYTEST_EXTRA_ARGS TEST_BASE_URL TEST_LOG_LEVEL GATE_MIN_PASS_RATE GATE_MAX_FAILURES GATE_MAX_SKIPPED GATE_MIN_TESTS TEST_TIMEOUT_MINUTES ARTIFACT_RETENTION_DAYS; do
+            for name in TEST_MARKERS TEST_LOG_LEVEL GATE_MIN_PASS_RATE; do
               echo "| $name | \`${!name:-(default)}\` |"
             done
           } >> "$GITHUB_STEP_SUMMARY"
@@ -290,16 +246,14 @@ jobs:
         id: tests
         timeout-minutes: ${{ fromJSON(env.TEST_TIMEOUT_MINUTES) }}
         env:
-          BASE_URL: ${{ env.TEST_BASE_URL }}
           LOG_LEVEL: ${{ env.TEST_LOG_LEVEL }}
-          PYTEST_ADDOPTS: ${{ env.PYTEST_EXTRA_ARGS }}  # pytest splits it like a shell, quotes allowed
         run: |
           set +e -uo pipefail  # keep going after a failing pytest, to record and classify its exit code
           pytest_args=(-v --junitxml=/app/output/report/junit.xml)
           if [[ -n "$TEST_MARKERS" ]]; then pytest_args+=(-m "$TEST_MARKERS"); fi
           docker_args=()
           if [[ -s "$RUNNER_TEMP/test.env" ]]; then docker_args+=(--env-file "$RUNNER_TEMP/test.env"); fi
-          for name in BASE_URL LOG_LEVEL PYTEST_ADDOPTS; do  # only set values, so the defaults (and TEST_ENV) still apply
+          for name in LOG_LEVEL; do  # only set values, so the defaults (and TEST_ENV) still apply
             if [[ -n "${!name}" ]]; then docker_args+=(-e "$name"); fi
           done
 
@@ -319,8 +273,8 @@ jobs:
             1) echo "::warning title=Tests::Some tests failed; the quality gate decides whether the build passes"; exit 0 ;;
             2) msg="Test run was interrupted" ;;
             3) msg="pytest internal error" ;;
-            4) msg="pytest usage error: check PYTEST_EXTRA_ARGS / TEST_MARKERS" ;;
-            5) msg="No tests were collected: check TEST_MARKERS / PYTEST_EXTRA_ARGS" ;;
+            4) msg="pytest usage error: check TEST_MARKERS" ;;
+            5) msg="No tests were collected: check TEST_MARKERS" ;;
             125) msg="Docker could not start the container" ;;
             137) msg="Container was killed (out of memory or stopped)" ;;
             *) msg="Unexpected exit code" ;;
@@ -342,7 +296,7 @@ jobs:
             --arg run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --arg run_number "$GITHUB_RUN_NUMBER" --arg run_attempt "$GITHUB_RUN_ATTEMPT" \
             --arg image "$IMAGE_REF" --arg image_id "$image_id" \
-            --arg markers "$TEST_MARKERS" --arg pytest_args "$PYTEST_EXTRA_ARGS" \
+            --arg markers "$TEST_MARKERS" \
             --arg exit_code "$PYTEST_EXIT_CODE" \
             --arg finished_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             '$ARGS.named' > run-info/build-info.json

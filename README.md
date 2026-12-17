@@ -113,20 +113,16 @@ or from a file (copy `infra/docker/.env.example` to `infra/docker/.env` and edit
 | 5. Publish | Uploads `output/` (HTML report, JUnit, logs, screenshots, failure artifacts) and `run-info/` (console log, `build-info.json`), **also after failures, timeouts and cancellation** | – |
 | 6. Clean up | Removes the container, images, secret env file (in each job) and the temporary image artifact; writes a stage summary. Runs **always**, including on failure and cancellation | – |
 
-**Parameters.** Manual run inputs override repository variables (Settings > Secrets and variables > Actions > Variables),
-which override the defaults. A variable is used when its input is left empty; `GATE_MAX_SKIPPED` has no input, so it is set by variable only.
+**Parameters.** Set on the manual run form (Actions > CI/CD Pipeline > Run workflow).
 
-| Input / variable | Default | Meaning |
+| Input | Default | Meaning |
 |---|---|---|
-| `test_markers` / `TEST_MARKERS` | all tests | pytest `-m` expression, e.g. `api`, `api and not negative` |
-| `pytest_args` / `PYTEST_EXTRA_ARGS` | – | Extra pytest arguments, e.g. `-k status --maxfail=3` |
-| `base_url` / `BASE_URL`, `log_level` / `LOG_LEVEL` | code defaults | Passed to the tests |
-| `min_pass_rate` / `GATE_MIN_PASS_RATE` | `100` | % of executed (non-skipped) tests that must pass |
-| `max_failures` / `GATE_MAX_FAILURES` | `0` | Max failed + errored tests (`-1` = no limit) |
-| `GATE_MAX_SKIPPED` (variable only) | `-1` | Max skipped tests (`-1` = no limit) |
-| `min_tests` / `GATE_MIN_TESTS` | `1` | Min executed tests, so an empty selection cannot pass |
-| `test_timeout_minutes` / `TEST_TIMEOUT_MINUTES` | `30` | Abort the test run after this long |
-| `artifact_retention_days` / `ARTIFACT_RETENTION_DAYS` | `14` | How long reports are kept |
+| `test_markers` | all tests | pytest `-m` expression, e.g. `api`, `webui`, `api and not negative` |
+| `log_level` | `INFO` | Console log level (`INFO`, `DEBUG`, `WARNING`, `ERROR`) |
+| `min_pass_rate` | `100` | Quality gate: % of executed (non-skipped) tests that must pass |
+
+Fixed: Chrome always runs headless (image default `HEADLESS=true`), no limit on failures or skips (only the pass rate decides), at least 1 executed test,
+30-minute test timeout, 14-day report retention.
 
 The gate can also be run locally: `GATE_MIN_PASS_RATE=90 python infra/ci/quality_gate.py output/report/junit.xml`.
 
