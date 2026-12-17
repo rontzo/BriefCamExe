@@ -81,7 +81,7 @@ def pytest_runtest_protocol(item, nextitem):
         remove_handler(handler)
 
 # Show detailed assertion introspection for asserts inside the helper module too.
-pytest.register_assert_rewrite("tests.helpers.assertions")
+pytest.register_assert_rewrite("helpers.assertions")
 
 
 
