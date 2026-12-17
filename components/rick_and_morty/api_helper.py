@@ -85,6 +85,15 @@ class RickAndMortyClientAPI:
         logger.info(f"Retrieved {len(episodes)} episodes")
         return episodes
 
+    def get_characters_count(self):
+        """Return the number of characters in the API (character ids run from 1 to this number)."""
+        url = self.settings.api_url + self.settings.characters_path
+        data, _ = self._get(url)
+        try:
+            return data["info"]["count"]
+        except (KeyError, TypeError) as error:
+            raise ApiError(f"Unexpected response from {url}: missing {error}") from error
+
     def get_character(self, url):
         """Return (Character, status_code), given the character URL.
 

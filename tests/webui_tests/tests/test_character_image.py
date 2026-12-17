@@ -26,7 +26,7 @@ class TestCharacterImage:
 
     def retrieve_image_url(self):
         """Retrieve the image URL of a random character (API client, no browser needed)."""
-        character_id = random.randint(1, self.ui_settings.max_character_id)
+        character_id = random.randint(1, self.client.get_characters_count())
         character, _ = self.client.get_character(self.settings.character_url(character_id))
         logger.info(f"Character {character_id} ({character.name}) image URL: {character.image_url}")
 

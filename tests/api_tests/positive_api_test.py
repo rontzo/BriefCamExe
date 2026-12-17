@@ -8,8 +8,6 @@ from helpers.assertions import Assertions as check
 
 pytestmark = [pytest.mark.api, pytest.mark.positive]  # run with: pytest -m api  or  pytest -m positive
 
-MAX_CHARACTER_ID = 826  # the API has 826 characters (the negative test uses 999 as non-existing)
-
 REQUIRED_ATTRIBUTES = (Character.ID, Character.NAME, Character.STATUS,
                        Character.SPECIES, Character.LOCATION, Character.IMAGE_URL)
 STRING_ATTRIBUTES = [Character.NAME, Character.STATUS, Character.SPECIES, Character.LOCATION, Character.IMAGE_URL]
@@ -49,7 +47,7 @@ def assert_valid_character(character):
 
 def test_get_random_character(client, settings):
     logger.info("Step 1: choose a random existing character id")
-    character_id = random.randint(1, MAX_CHARACTER_ID)
+    character_id = random.randint(1, client.get_characters_count())
     logger.info(f"Random character id: {character_id}")
 
     logger.info("Step 2: fetch the character")

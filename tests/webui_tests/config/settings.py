@@ -4,7 +4,7 @@ Every parameter can also be set by the environment variable in [brackets] (for e
 Precedence: environment variable > argument passed to WebUiSettings(...) > default below.
 """
 from components.rick_and_morty import Settings
-from components.rick_and_morty.config import env_bool, env_float, env_int, env_path, env_str
+from components.rick_and_morty.config import env_bool, env_float, env_path, env_str
 
 
 class WebUiSettings:
@@ -16,7 +16,6 @@ class WebUiSettings:
         wait_timeout=15,                # [WAIT_TIMEOUT] seconds, for every explicit wait
         page_load_timeout=30,           # [PAGE_LOAD_TIMEOUT] seconds, for a page to load
         window_size="1920,1080",        # [WINDOW_SIZE] used only when headless (a window is maximized)
-        max_character_id=826,           # [MAX_CHARACTER_ID] the API has 826 characters
         artifacts_dir=None,             # [ARTIFACTS_DIR] failed tests: screenshot, page source, URL; default <output_dir>/failures
         screenshots_dir=None,           # [SCREENSHOTS_DIR] screenshots taken by the test steps; default <output_dir>/screenshots
         chrome_binary=None,             # [CHROME_BINARY] path of the Chrome/Chromium executable; default: found automatically
@@ -29,7 +28,6 @@ class WebUiSettings:
         self.wait_timeout = env_float("WAIT_TIMEOUT", wait_timeout)
         self.page_load_timeout = env_float("PAGE_LOAD_TIMEOUT", page_load_timeout)
         self.window_size = env_str("WINDOW_SIZE", window_size)
-        self.max_character_id = env_int("MAX_CHARACTER_ID", max_character_id)
         self.output_dir = env_path("OUTPUT_DIR", output_dir) or api_settings.output_dir
         self.artifacts_dir = env_path("ARTIFACTS_DIR", artifacts_dir) or self.output_dir / "failures"
         self.screenshots_dir = env_path("SCREENSHOTS_DIR", screenshots_dir) or self.output_dir / "screenshots"

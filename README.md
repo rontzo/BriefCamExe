@@ -67,7 +67,6 @@ Precedence: **environment variable > argument in code > default**. An empty valu
 | `WAIT_TIMEOUT` | `15` | Seconds for each explicit browser wait |
 | `PAGE_LOAD_TIMEOUT` | `30` | Seconds for a page to load |
 | `WINDOW_SIZE` | `1920,1080` | Browser size when headless |
-| `MAX_CHARACTER_ID` | `826` | Highest character id picked at random |
 | `CHROME_BINARY` | `/usr/bin/chromium` | Browser executable (empty = auto-detect) |
 | `CHROMEDRIVER_PATH` | `/usr/bin/chromedriver` | Driver executable (empty = Selenium Manager downloads it) |
 | `CHROME_ARGS` | `--no-sandbox --disable-dev-shm-usage --disable-gpu` | Extra Chrome switches |
