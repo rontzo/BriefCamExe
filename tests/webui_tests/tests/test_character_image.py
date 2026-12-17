@@ -31,7 +31,7 @@ class TestCharacterImage:
         logger.info(f"Character {character_id} ({character.name}) image URL: {character.image_url}")
 
         assert character.id == character_id
-        expected_url = f"{self.ui_settings.base_url}/api/character/avatar/{character_id}.jpeg"
+        expected_url = f"{self.settings.api_url}/character/avatar/{character_id}.jpeg"
         assert character.image_url == expected_url, character.image_url
         return character
 
@@ -43,8 +43,9 @@ class TestCharacterImage:
 
     def verify_image_displayed_and_loaded(self, image_url):
         """Verify that the image is displayed and successfully loaded."""
-        assert self.image_page.is_image_displayed(), f"Image is not displayed: {image_url}"
-        assert self.image_page.is_image_loaded(), f"Image failed to load: {image_url}"
+        # Both raise PageError (an AssertionError) with what was awaited, the image URL and the page URL
+        self.image_page.wait_until_image_displayed()
+        self.image_page.wait_until_image_loaded()
 
     def capture_screenshot(self, character):
         """Capture a screenshot, saved as CHARACTER_NAME-ID-TIMESTAMP.png."""
