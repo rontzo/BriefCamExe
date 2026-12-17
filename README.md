@@ -132,7 +132,7 @@ The gate can also be run locally: `GATE_MIN_PASS_RATE=90 python infra/ci/quality
 
 **Traceability.** The image is tagged `<commit SHA>`, `sha-<short>`, `run-<number>-<attempt>` and the branch name,
 and carries the commit, source repository and run URL as OCI labels; the test job refuses an image whose label does not
-match the commit. The results artifact is named `test-results-run<number>.<attempt>-<SHA>` and its `run-info/build-info.json`
+match the commit. The results artifact is named `test-results-<run number>` and its `run-info/build-info.json`
 records commit, ref, run URL, image and ID, parameters and the pytest exit code.
 
 **Credentials.** The workflow token is read-only by default; only the cleanup job gets `actions: write`

@@ -78,7 +78,7 @@ concurrency:
 env:
   IMAGE_NAME: briefcam-tests  # local image name; the image is never pushed to a registry
   IMAGE_ARTIFACT: docker-image-${{ github.run_id }}-${{ github.run_attempt }}
-  RESULTS_ARTIFACT: test-results-run${{ github.run_number }}.${{ github.run_attempt }}-${{ github.sha }}
+  RESULTS_ARTIFACT: test-results-${{ github.run_number }}
   # Configurable execution parameters (string inputs, so "0" is kept and not treated as empty).
   TEST_MARKERS: ${{ inputs.test_markers || vars.TEST_MARKERS || '' }}
   PYTEST_EXTRA_ARGS: ${{ inputs.pytest_args || vars.PYTEST_EXTRA_ARGS || '' }}
