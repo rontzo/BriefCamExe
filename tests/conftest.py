@@ -5,8 +5,8 @@ import time
 
 import pytest
 
-from rick_and_morty_component import Settings, RickAndMortyClientAPI
-from rick_and_morty_component.logger import add_file_handler, logger, remove_handler
+from components.rick_and_morty import Settings, RickAndMortyClientAPI
+from components.rick_and_morty.logger import add_file_handler, logger, remove_handler
 from reporting.reporting import ReportPlugin, log_file_name
 
 

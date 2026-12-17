@@ -1,7 +1,7 @@
 """Reusable assertions. Tests call these instead of repeating the same asserts."""
-from rick_and_morty_component import Character
-from rick_and_morty_component.api_helper import EMPTY_CHARACTER_DATA
-from rick_and_morty_component.logger import logger
+from components.rick_and_morty import Character
+from components.rick_and_morty.api_helper import EMPTY_CHARACTER_DATA
+from components.rick_and_morty.logger import logger
 
 
 class CharacterAssertions:

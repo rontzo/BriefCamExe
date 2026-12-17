@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from rick_and_morty_component.logger import logger
+from components.rick_and_morty.logger import logger
 from tests.webui.utils import screenshot_file_name
 
 pytestmark = [pytest.mark.webui]

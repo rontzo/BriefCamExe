@@ -8,7 +8,7 @@ import logging
 import sys
 from pathlib import Path
 
-LOGGER_NAME = "rick_and_morty_component"
+LOGGER_NAME = "components.rick_and_morty"
 
 logger = logging.getLogger(LOGGER_NAME)
 logger.setLevel(logging.DEBUG)  # handlers decide what is shown; the logger lets everything through

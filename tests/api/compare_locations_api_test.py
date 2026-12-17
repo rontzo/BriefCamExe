@@ -1,7 +1,7 @@
 """API tests: compare_locations() on real characters with the same / different location."""
 import pytest
 
-from rick_and_morty_component.logic import compare_locations
+from components.rick_and_morty.logic import compare_locations
 
 pytestmark = [pytest.mark.api, pytest.mark.compare_locations]  # run with: pytest -m api  or  pytest -m compare_locations
 

@@ -12,7 +12,7 @@ from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
-from rick_and_morty_component.logger import logger
+from components.rick_and_morty.logger import logger
 
 
 class PageError(AssertionError):

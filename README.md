@@ -152,10 +152,10 @@ with `--env-file`, never printed, and deleted afterwards.
 
 ## Structure
 
-- `rick_and_morty_component/config.py` - `Settings` (all configurable parameters, defaults and env variables)
-- `rick_and_morty_component/models.py` - `Character`, `Episode`
-- `rick_and_morty_component/api_helper.py` - API communication only (`RickAndMortyClientAPI`, `ApiError`)
-- `rick_and_morty_component/logic.py` - business logic (select episode/characters, save introductions, compare locations)
+- `components/rick_and_morty/config.py` - `Settings` (all configurable parameters, defaults and env variables)
+- `components/rick_and_morty/models.py` - `Character`, `Episode`
+- `components/rick_and_morty/api_helper.py` - API communication only (`RickAndMortyClientAPI`, `ApiError`)
+- `components/rick_and_morty/logic.py` - business logic (select episode/characters, save introductions, compare locations)
 - `reporting/` - the HTML test report
 - `tests/api/` - API tests; `tests/webui/` - Selenium tests (page objects in `pages/`, settings in `config/`)
 - `.github/workflows/ci.yml` - the CI pipeline; `ci/quality_gate.py` - its quality gate

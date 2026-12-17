@@ -3,8 +3,8 @@
 Every parameter can also be set by the environment variable in [brackets] (for example HEADLESS=true).
 Precedence: environment variable > argument passed to WebUiSettings(...) > default below.
 """
-from rick_and_morty_component import Settings
-from rick_and_morty_component.config import env_bool, env_float, env_int, env_path, env_str
+from components.rick_and_morty import Settings
+from components.rick_and_morty.config import env_bool, env_float, env_int, env_path, env_str
 
 
 class WebUiSettings:

@@ -5,7 +5,7 @@ import pytest
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 
-from rick_and_morty_component.logger import logger
+from components.rick_and_morty.logger import logger
 from tests.webui.config import WebUiSettings
 from tests.webui.pages.image_page import ImagePage
 
