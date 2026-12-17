@@ -12,7 +12,6 @@ MAX_CHARACTER_ID = 826  # the API has 826 characters (the negative test uses 999
 
 
 def test_get_random_character(client, settings):
-    """Single test; every check is a logged step, executed in order."""
     logger.info("Step 1: choose a random existing character id")
     character_id = random.randint(1, MAX_CHARACTER_ID)
     logger.info(f"Random character id: {character_id}")

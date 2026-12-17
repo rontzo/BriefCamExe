@@ -7,7 +7,7 @@ An unset or empty variable is ignored. This is how the Docker image is configure
 import os
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def env_str(name, value):

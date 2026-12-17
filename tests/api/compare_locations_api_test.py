@@ -1,4 +1,4 @@
-"""API tests: compare_locations() on real characters with the same / different location."""
+"""API test: compare_locations() on real characters with the same / different location."""
 import pytest
 
 from components.rick_and_morty.logic import compare_locations
@@ -20,15 +20,13 @@ def get_characters(client, settings, id1, id2):
     return character1, character2
 
 
-class TestCompareLocations:
-    @pytest.mark.parametrize("id1, id2", SAME_LOCATION_PAIRS)
-    def test_characters_with_same_location(self, client, settings, id1, id2):
+def test_compare_locations(client, settings):
+    for id1, id2 in SAME_LOCATION_PAIRS:
+        # Step 1: characters with the same location
         character1, character2 = get_characters(client, settings, id1, id2)
+        assert compare_locations(character1, character2) is True, f"{id1} and {id2} should share a location"
 
-        assert compare_locations(character1, character2) is True
-
-    @pytest.mark.parametrize("id1, id2", DIFFERENT_LOCATION_PAIRS)
-    def test_characters_with_different_locations(self, client, settings, id1, id2):
+    for id1, id2 in DIFFERENT_LOCATION_PAIRS:
+        # Step 2: characters with different locations
         character1, character2 = get_characters(client, settings, id1, id2)
-
-        assert compare_locations(character1, character2) is False
+        assert compare_locations(character1, character2) is False, f"{id1} and {id2} should differ in location"
