@@ -1,11 +1,16 @@
 """Shared fixtures for all tests."""
+import platform
 import shutil
+import time
 
 import pytest
 
 from rick_and_morty_component import Settings, RickAndMortyClientAPI
 from rick_and_morty_component.logger import add_file_handler, logger, remove_handler
 from reporting.reporting import ReportPlugin, log_file_name
+
+
+KNOWN_MARKERS = ("api", "webui", "positive", "negative", "compare_locations")
 
 
 def clean_output_dir(output_dir):
@@ -27,24 +32,52 @@ def pytest_configure(config):
     config.pluginmanager.register(ReportPlugin(settings), "test-run-report")
 
 
+def failure_reason(report):
+    """One-line reason of a failed report, for example: AssertionError: Expected id 1, got 2."""
+    crash = getattr(report.longrepr, "reprcrash", None)
+    message = crash.message if crash is not None else str(report.longrepr)
+    return " ".join(message.split())[:300]
+
+
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_runtest_makereport(item, call):
-    """Keep each phase's report on the test item so fixtures can see if the test failed."""
+    """Keep each phase's report on the test item, and log how each phase ended (and why it failed)."""
     report = (yield).get_result()
     setattr(item, f"rep_{report.when}", report)
+    if report.passed:
+        logger.info(f"{report.when.upper():8} passed in {report.duration:.2f}s")
+    elif report.skipped:
+        reason = report.longrepr[2] if isinstance(report.longrepr, tuple) else report.longrepr
+        logger.warning(f"{report.when.upper():8} skipped: {reason}")
+    else:
+        logger.error(f"{report.when.upper():8} FAILED in {report.duration:.2f}s: {failure_reason(report)}\n{report.longreprtext}")
 
 
-@pytest.fixture(autouse=True)
-def test_log(request, settings):
-    """Write the log of every test to output/logs/TEST_NAME.log (the file is overwritten on each run)."""
-    handler = add_file_handler(settings.logs_dir / log_file_name(request.node.name), settings)
-    logger.info(f"START {request.node.nodeid}")
+@pytest.hookimpl(tryfirst=True, hookwrapper=True)
+def pytest_runtest_protocol(item, nextitem):
+    """Write the log of every test to output/logs/TEST_NAME.log (overwritten on each run).
+
+    A hook, not a fixture, so the log also covers module/session fixtures that run before the test
+    (for example the API call that fetches the character) and the teardown.
+    """
+    settings = Settings()
+    handler = add_file_handler(settings.logs_dir / log_file_name(item.name), settings)
+    started = time.perf_counter()
+    markers = ", ".join(sorted(m.name for m in item.iter_markers() if m.name in KNOWN_MARKERS)) or "-"
+    logger.info("=" * 70)
+    logger.info(f"START {item.nodeid}")
+    logger.info(f"markers: {markers} | python {platform.python_version()} | {platform.platform()}")
+    logger.info(f"base_url={settings.base_url} timeout={settings.timeout}s retries={settings.retries}")
     try:
         yield
     finally:
-        report = getattr(request.node, "rep_call", None)
-        outcome = "NOT RUN" if report is None else report.outcome.upper()
-        logger.info(f"END {request.node.name}: {outcome}")
+        phases = [getattr(item, f"rep_{p}", None) for p in ("setup", "call", "teardown")]
+        failed = [r for r in phases if r is not None and r.failed]
+        call = phases[1]
+        outcome = "ERROR" if failed and failed[0].when != "call" else "NOT RUN" if call is None else call.outcome.upper()
+        reason = f" - {failure_reason(failed[0])}" if failed else ""
+        logger.info(f"END {item.name}: {outcome} in {time.perf_counter() - started:.2f}s{reason}")
+        logger.info("=" * 70)
         remove_handler(handler)
 
 # Show detailed assertion introspection for asserts inside the helper module too.

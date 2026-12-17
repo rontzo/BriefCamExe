@@ -3,6 +3,7 @@ import random
 
 import pytest
 
+from rick_and_morty_component.logger import logger
 from tests.api.helpers.assertions import CharacterAssertions as check
 
 pytestmark = [pytest.mark.api, pytest.mark.positive]  # run with: pytest -m api  or  pytest -m positive
@@ -13,13 +14,17 @@ MAX_CHARACTER_ID = 826  # the API has 826 characters (the negative test uses 999
 @pytest.fixture(scope="module")
 def character_id():
     """A random existing character ID, chosen once for this module."""
-    return random.randint(1, MAX_CHARACTER_ID)
+    chosen = random.randint(1, MAX_CHARACTER_ID)
+    logger.info(f"Random character id: {chosen}")
+    return chosen
 
 
 @pytest.fixture(scope="module")
 def character_response(client, settings, character_id):
     """Fetch the random character once; returns (Character, status_code)."""
-    return client.get_character(f"{settings.api_url}/character/{character_id}")
+    character, status_code = client.get_character(f"{settings.api_url}/character/{character_id}")
+    logger.info(f"Fetched id={character.id} name={character.name!r} status={character.status!r} location={character.location!r} (HTTP {status_code})")
+    return character, status_code
 
 
 @pytest.fixture(scope="module")

@@ -1,4 +1,6 @@
 """API communication only: sends requests and returns model objects."""
+import time
+
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
@@ -19,6 +21,11 @@ EMPTY_CHARACTER_DATA = {
     "location": {"name": ""},
     "image": "",
 }
+
+
+def _preview(text, limit=500):
+    """Shorten a long response body for the log."""
+    return text if len(text) <= limit else f"{text[:limit]}... ({len(text) - limit} more characters)"
 
 
 class ApiError(Exception):
@@ -45,13 +52,22 @@ class RickAndMortyClientAPI:
 
     def _get(self, url, params=None):
         """Send a GET request and return (json dict, HTTP status code)."""
-        logger.debug(f"GET {url} params={params}")
+        logger.info(f"GET {url} params={params}")
+        started = time.perf_counter()
         try:
             response = self.session.get(url, params=params, timeout=self.settings.timeout)
+            elapsed = time.perf_counter() - started
+            logger.info(f"<- {response.status_code} {response.reason} in {elapsed * 1000:.0f}ms, "
+                        f"{len(response.content)} bytes, {response.headers.get('Content-Type', '?')}")
             response.raise_for_status()
-            return response.json(), response.status_code
+            data = response.json()
+            logger.debug(f"response body: {_preview(response.text)}")
+            return data, response.status_code
         except (requests.RequestException, ValueError) as error:
+            elapsed = time.perf_counter() - started
             status_code = getattr(getattr(error, "response", None), "status_code", None)
+            logger.error(f"GET {url} failed after {elapsed * 1000:.0f}ms "
+                         f"({type(error).__name__}, status={status_code}): {error}")
             raise ApiError(f"Request to {url} failed: {error}", status_code) from error
 
     def get_all_episodes(self):
