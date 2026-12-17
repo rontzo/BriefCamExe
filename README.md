@@ -78,32 +78,46 @@ BriefCamExe/
 
 Requirements: Python 3.12 and Google Chrome (only for the web UI test).
 
-```bash
-pip install -r requirements.txt
+Open a command prompt (cmd) in the `tests` folder, then run:
 
-pytest                    # all tests
-pytest -m api             # only API tests
-pytest -m webui           # only the web UI (Selenium) test
-pytest -m negative        # other markers: positive, negative, compare_locations
+```bash
+pip install -r ../requirements.txt
+
+python -m pytest                    # all tests
+python -m pytest -m api             # only API tests
+python -m pytest -m webui           # only the web UI (Selenium) test
+python -m pytest -m negative        # other markers: positive, negative, compare_locations
 ```
+
+If the plain `pytest` command is not recognized (common on Windows), use `python -m pytest` as shown above,
+or add Python's `Scripts` folder to your PATH.
 
 Selenium Manager downloads the right chromedriver automatically. Locally, Chrome opens in a visible window.
 To hide it, set `HEADLESS=true`.
 
 ### Option B – Run in Docker
 
-Requirements: Docker only. The image already has Python, the packages, Chromium and chromedriver.
+Requirements: Docker only (Docker Desktop must be running). The image already has Python, the packages, Chromium and chromedriver.
+
+> **Run all commands from the project root.** `cd` into the repository folder first (e.g. `cd c:\Data\Repos\BriefCamExe`). The Dockerfile path and the build context `.` are relative, so the build fails with "cannot find the file specified" from any other folder.
 
 ```bash
 # 1. Build the image (once, and again after code changes)
 docker build -f infra/docker/Dockerfile -t briefcam-tests .
 
-# 2. Run the tests (PowerShell; use "%cd%" in cmd.exe or "$(pwd)" in bash)
+# 2. Run the tests (pick the line for your shell)
+# PowerShell:
 docker run --rm --shm-size=1g -v "${PWD}/output:/app/output" briefcam-tests
+# cmd.exe (no "$" before %cd%):
+docker run --rm --shm-size=1g -v "%cd%/output:/app/output" briefcam-tests
+# bash / Linux / macOS:
+docker run --rm --shm-size=1g -v "$(pwd)/output:/app/output" briefcam-tests
 
-# Anything after the image name is passed to pytest
+# Anything after the image name is passed to pytest, e.g. only the API tests (PowerShell shown)
 docker run --rm --shm-size=1g -v "${PWD}/output:/app/output" briefcam-tests -m api
 ```
+
+> `${PWD}` only works in PowerShell. In cmd.exe it is passed literally and Docker fails with "includes invalid characters for a local volume name".
 
 - `--shm-size=1g` gives Chrome enough shared memory. Without it, Chrome can crash in Docker.
 - `-v ...:/app/output` keeps the report, logs and screenshots on your machine.
@@ -182,13 +196,17 @@ output/
 ## 4. Known limitations
 
 - **Internet is required.** All tests call the real Rick and Morty API. If the service is down, slow or rate limited, the tests fail.
-- **Hard-coded test data.** The location test expects characters 1 and 2 to share a location and 1 and 3 not to. I did it because if the test will search random characters with the same and different location, there is no meaning to check the comparion location logic.  
-  The negative test expects ID 999 not to exist. If the API data changes, these tests break. I did it because I need an unexisting character.
+- **Hard-coded test data.** The location test expects characters 1 and 2 to share a location and 1 and 3 not to.
+  This is on purpose: if the test searched for random characters with the same and different locations,
+  it would repeat the logic it is meant to check, so the comparison would prove nothing.
+  The negative test expects ID 999 not to exist, because it needs a character that does not exist.
+  If the API data changes, these tests break.
 - **Chrome only.** The web UI test does not run on Firefox, Edge or Safari.
 - **Small web UI coverage.** There is one web UI test. It opens an image file directly and does not test an interactive web page.
 - **Some business logic has no tests.** `get_random_episode()`, `get_distinct_characters()` and `save_introductions()` in `logic.py` are not tested. There is also no script to run this logic from the command line.
 - **No offline unit tests.** Every test calls the network.
 - **No parallel runs.** Tests run one after another.
+- **No Terraform knowledge.** I am not familiar with Terraform, but I provide a configuration file.
 
 ---
 
@@ -199,6 +217,7 @@ output/
 ---
 
 ## 6. Suggested future improvements
+
 - **More browsers.** Run the web UI tests on Firefox and Edge too, locally or with Selenium Grid.
 - **Parallel runs** with `pytest-xdist`, to make the suite faster as it grows.
 - **More web UI coverage.** Add page objects and tests for the real Rick and Morty website pages, not only images.
