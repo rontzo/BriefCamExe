@@ -13,6 +13,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 from components.rick_and_morty.logger import logger
+from tests.webui_tests.utils import ScreenshotError, save_screenshot
 
 
 class PageError(AssertionError):
@@ -32,12 +33,10 @@ class BasePage:
 
     def take_screenshot(self, path) -> Path:
         """Save a screenshot of the current page to `path` (folders are created)."""
-        path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if not self.driver.save_screenshot(str(path)):
-            raise PageError(f"Could not save a screenshot to {path} (url: {self.driver.current_url})")
-        logger.info(f"Screenshot saved: {path}")
-        return path
+        try:
+            return save_screenshot(self.driver, path)
+        except ScreenshotError as error:
+            raise PageError(str(error)) from None
 
     def wait_until(self, condition, description: str):
         """Wait for `condition(driver)` to be truthy; raise PageError with context on timeout."""

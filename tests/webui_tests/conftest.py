@@ -8,6 +8,7 @@ from selenium.webdriver.chrome.service import Service
 from components.rick_and_morty.logger import logger
 from tests.webui_tests.config import WebUiSettings
 from tests.webui_tests.pages.image_page import ImagePage
+from tests.webui_tests.utils import save_screenshot
 
 
 @pytest.fixture(scope="session")
@@ -52,7 +53,7 @@ def _save_artifacts_if_failed(request, drv, ui_settings):
     folder.mkdir(parents=True, exist_ok=True)
     name = f"{request.node.name}_{datetime.now():%Y%m%d_%H%M%S}"
     logger.error(f"Test failed, saving artifacts to {folder / name}.*")
-    drv.save_screenshot(str(folder / f"{name}.png"))
+    save_screenshot(drv, folder / f"{name}.png")
     (folder / f"{name}.html").write_text(drv.page_source, encoding="utf-8")
     (folder / f"{name}.url.txt").write_text(drv.current_url, encoding="utf-8")
 
