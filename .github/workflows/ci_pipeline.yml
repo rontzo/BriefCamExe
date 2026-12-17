@@ -379,7 +379,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           persist-credentials: false
-          sparse-checkout: ci
+          sparse-checkout: infra/ci
 
       - name: Download test results
         continue-on-error: true  # missing results are reported by the gate itself
