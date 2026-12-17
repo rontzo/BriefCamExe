@@ -2,7 +2,7 @@
 import pytest
 
 from components.rick_and_morty.logger import logger
-from tests.api.helpers.assertions import CharacterAssertions as check
+from tests.api_tests.helpers.assertions import CharacterAssertions as check
 
 pytestmark = [pytest.mark.api, pytest.mark.negative]  # run with: pytest -m api  or  pytest -m negative
 

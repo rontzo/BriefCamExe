@@ -149,6 +149,6 @@ with `--env-file`, never printed, and deleted afterwards.
 - `components/rick_and_morty/api_helper.py` - API communication only (`RickAndMortyClientAPI`, `ApiError`)
 - `components/rick_and_morty/logic.py` - business logic (select episode/characters, save introductions, compare locations)
 - `reporting/` - the HTML test report
-- `tests/api/` - API tests; `tests/webui/` - Selenium tests (page objects in `pages/`, settings in `config/`)
+- `tests/api_tests/` - API tests; `tests/webui_tests/` - Selenium tests (page objects in `pages/`, settings in `config/`)
 - `.github/workflows/ci_pipeline.yml` - the CI pipeline; `infra/ci/quality_gate.py` - its quality gate
 - `infra/docker/` - all Docker files: `Dockerfile`, `Dockerfile.dockerignore`, `.env.example`, and `docker-explained.html` (what was done and what Docker is)
