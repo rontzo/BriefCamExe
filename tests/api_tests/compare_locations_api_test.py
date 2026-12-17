@@ -2,6 +2,7 @@
 import pytest
 
 from components.rick_and_morty.logic import compare_locations
+from helpers.assertions import Assertions as check
 
 pytestmark = [pytest.mark.api, pytest.mark.compare_locations]  # run with: pytest -m api  or  pytest -m compare_locations
 
@@ -9,8 +10,10 @@ pytestmark = [pytest.mark.api, pytest.mark.compare_locations]  # run with: pytes
 # 1 Rick Sanchez, 2 Morty Smith - Citadel of Ricks
 # 3 Summer Smith, 4 Beth Smith  - Earth (Replacement Dimension)
 
-SAME_LOCATION_PAIRS = [(1, 2)]
-DIFFERENT_LOCATION_PAIRS = [(1, 3)]
+LOCATION_COMPARISON_CASES = [
+    (1, 2, True),   # ids of chars that have same location and expected results
+    (1, 3, False),  # ids of chars that have different location and expected results
+]
 
 
 def get_characters(client, settings, id1, id2):
@@ -21,12 +24,6 @@ def get_characters(client, settings, id1, id2):
 
 
 def test_compare_locations(client, settings):
-    for id1, id2 in SAME_LOCATION_PAIRS:
-        # Step 1: characters with the same location
+    for id1, id2, expected in LOCATION_COMPARISON_CASES:
         character1, character2 = get_characters(client, settings, id1, id2)
-        assert compare_locations(character1, character2) is True, f"{id1} and {id2} should share a location"
-
-    for id1, id2 in DIFFERENT_LOCATION_PAIRS:
-        # Step 2: characters with different locations
-        character1, character2 = get_characters(client, settings, id1, id2)
-        assert compare_locations(character1, character2) is False, f"{id1} and {id2} should differ in location"
+        check.assert_equal(compare_locations(character1, character2), expected, f"compare {id1} and {id2}")
