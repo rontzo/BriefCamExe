@@ -1,6 +1,6 @@
 """Quality gate: decide whether a test run is good enough, from pytest's JUnit XML report.
 
-Usage:  python ci/quality_gate.py <junit.xml>
+Usage:  python infra/ci/quality_gate.py <junit.xml>
 
 Thresholds come from environment variables, so the CI pipeline (or a person) sets them without a code change:
     GATE_MIN_PASS_RATE   minimum % of executed tests (skipped ones excluded) that must pass   default 100

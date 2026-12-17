@@ -19,7 +19,7 @@
 #   ARTIFACT_RETENTION_DAYS, TEST_TIMEOUT_MINUTES
 #
 # Secrets (optional; Settings > Secrets and variables > Actions > Secrets):
-#   TEST_ENV   dotenv-format text (NAME=value lines, like docker/.env.example) given to the test container.
+#   TEST_ENV   dotenv-format text (NAME=value lines, like infra/docker/.env.example) given to the test container.
 #              Written to a private temp file, never echoed, deleted in cleanup.
 # The workflow token is read-only; only the cleanup job gets actions:write (to delete the temporary image artifact).
 
@@ -153,10 +153,8 @@ jobs:
         run: python -m pytest --collect-only -q --strict-markers -p no:cacheprovider
 
       - name: Lint Dockerfile
-        run: docker run --rm -i hadolint/hadolint:v2.12.0 hadolint --failure-threshold error - < docker/Dockerfile
+        run: docker run --rm -i hadolint/hadolint:v2.12.0 hadolint --failure-threshold error - < infra/docker/Dockerfile
 
-      - name: Validate docker-compose.yml
-        run: docker compose -f docker/docker-compose.yml config --quiet
 
   # ---------------------------------------------------------------- 2. Build and tag the Docker image
   build:
@@ -206,7 +204,7 @@ jobs:
           DOCKER_BUILD_SUMMARY: false        # no build summary section; the pipeline writes its own summary
         with:
           context: .
-          file: docker/Dockerfile
+          file: infra/docker/Dockerfile
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           # Saved as a file for the next jobs (no registry involved).
@@ -400,7 +398,7 @@ jobs:
             echo
           } >> "$GITHUB_STEP_SUMMARY"
           gate=0
-          python3 ci/quality_gate.py results/output/report/junit.xml || gate=$?
+          python3 infra/ci/quality_gate.py results/output/report/junit.xml || gate=$?
           # The gate cannot pass a run whose execution itself failed, whatever the thresholds say.
           if [[ $gate -eq 0 && "$TEST_JOB_RESULT" != "success" ]]; then
             echo "::error title=Quality gate::Test execution did not complete (test job: $TEST_JOB_RESULT)"

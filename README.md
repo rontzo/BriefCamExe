@@ -18,7 +18,7 @@ machine: Python, the packages, Chromium and chromedriver are all inside the imag
 
 ### 1. Build the image (once, and again after code changes)
 
-    docker build -f docker/Dockerfile -t briefcam-tests .
+    docker build -f infra/docker/Dockerfile -t briefcam-tests .
 
 ### 2. Run the tests
 
@@ -47,14 +47,6 @@ Anything after the image name is passed to pytest:
 The container's exit code is pytest's (0 = all passed), so the command can gate a CI pipeline.
 
 On Linux, add `--user "$(id -u):$(id -g)" -e HOME=/tmp` so the files in `output/` belong to you, not root.
-
-### Or with Docker Compose
-
-`docker/docker-compose.yml` holds the same options, so the commands are shorter (run from the project root):
-
-    docker compose -f docker/docker-compose.yml build
-    docker compose -f docker/docker-compose.yml run --rm tests             # all tests
-    docker compose -f docker/docker-compose.yml run --rm tests -m api      # only API tests
 
 ## Configuration (environment variables)
 
@@ -87,9 +79,9 @@ Pass them one by one:
 
     docker run --rm --shm-size=1g -v "${PWD}/output:/app/output" -e TIMEOUT=20 -e LOG_LEVEL=DEBUG briefcam-tests
 
-or from a file (copy `docker/.env.example` to `docker/.env` and edit; Compose reads `docker/.env` automatically):
+or from a file (copy `infra/docker/.env.example` to `infra/docker/.env` and edit):
 
-    docker run --rm --shm-size=1g -v "${PWD}/output:/app/output" --env-file docker/.env briefcam-tests
+    docker run --rm --shm-size=1g -v "${PWD}/output:/app/output" --env-file infra/docker/.env briefcam-tests
 
 ## Output
 
@@ -110,15 +102,15 @@ or from a file (copy `docker/.env.example` to `docker/.env` and edit; Compose re
 
 ## CI pipeline (GitHub Actions)
 
-`.github/workflows/ci.yml` runs **only when started by hand**: Actions > CI/CD Pipeline > Run workflow, with the parameters below.
+`.github/workflows/ci_pipeline.yml` runs **only when started by hand**: Actions > CI/CD Pipeline > Run workflow, with the parameters below.
 (GitHub lists a manual workflow only when the file is on the default branch.)
 
 | Stage | What it does | Fails when |
 |---|---|---|
-| 1. Validate | Checks the parameters; installs dependencies; ruff lint; `pytest --collect-only --strict-markers`; hadolint; compose config | A parameter is invalid, code does not import/lint, Dockerfile has errors |
-| 2. Build | Builds `docker/Dockerfile` with layer cache; tags it; hands the image to the next jobs as a temporary artifact | The image does not build |
+| 1. Validate | Checks the parameters; installs dependencies; ruff lint; `pytest --collect-only --strict-markers`; hadolint | A parameter is invalid, code does not import/lint, Dockerfile has errors |
+| 2. Build | Builds `infra/docker/Dockerfile` with layer cache; tags it; hands the image to the next jobs as a temporary artifact | The image does not build |
 | 3. Run tests | Runs the image (as the runner user), writes JUnit XML | The suite could not run: pytest exit 2-5, Docker error, timeout. Failed **tests** (exit 1) are left to the gate |
-| 4. Quality gate | `ci/quality_gate.py` checks the JUnit results against the thresholds | A threshold is broken (exit 1) or there are no results (exit 2) |
+| 4. Quality gate | `infra/ci/quality_gate.py` checks the JUnit results against the thresholds | A threshold is broken (exit 1) or there are no results (exit 2) |
 | 5. Publish | Uploads `output/` (HTML report, JUnit, logs, screenshots, failure artifacts) and `run-info/` (console log, `build-info.json`), **also after failures, timeouts and cancellation** | – |
 | 6. Clean up | Removes the container, images, secret env file (in each job) and the temporary image artifact; writes a stage summary. Runs **always**, including on failure and cancellation | – |
 
@@ -137,7 +129,7 @@ which override the defaults. A variable is used when its input is left empty; `G
 | `test_timeout_minutes` / `TEST_TIMEOUT_MINUTES` | `30` | Abort the test run after this long |
 | `artifact_retention_days` / `ARTIFACT_RETENTION_DAYS` | `14` | How long reports are kept |
 
-The gate can also be run locally: `GATE_MIN_PASS_RATE=90 python ci/quality_gate.py output/report/junit.xml`.
+The gate can also be run locally: `GATE_MIN_PASS_RATE=90 python infra/ci/quality_gate.py output/report/junit.xml`.
 
 **Traceability.** The image is tagged `<commit SHA>`, `sha-<short>`, `run-<number>-<attempt>` and the branch name,
 and carries the commit, source repository and run URL as OCI labels; the test job refuses an image whose label does not
@@ -147,7 +139,7 @@ records commit, ref, run URL, image and ID, parameters and the pytest exit code.
 **Credentials.** The workflow token is read-only by default; only the cleanup job gets `actions: write`
 (to delete the temporary image artifact). Checkouts do not keep the token. Parameters reach scripts through environment variables, never
 pasted into them, so they cannot inject commands. Test secrets, if the site under test ever needs any, go in a repository
-secret `TEST_ENV` (dotenv lines like `docker/.env.example`): it is written to a file only the runner user can read, passed
+secret `TEST_ENV` (dotenv lines like `infra/docker/.env.example`): it is written to a file only the runner user can read, passed
 with `--env-file`, never printed, and deleted afterwards.
 
 ## Structure
@@ -158,5 +150,5 @@ with `--env-file`, never printed, and deleted afterwards.
 - `components/rick_and_morty/logic.py` - business logic (select episode/characters, save introductions, compare locations)
 - `reporting/` - the HTML test report
 - `tests/api/` - API tests; `tests/webui/` - Selenium tests (page objects in `pages/`, settings in `config/`)
-- `.github/workflows/ci.yml` - the CI pipeline; `ci/quality_gate.py` - its quality gate
-- `docker/` - all Docker files: `Dockerfile`, `Dockerfile.dockerignore`, `docker-compose.yml`, `.env.example`, and `docker-explained.html` (what was done and what Docker is)
+- `.github/workflows/ci_pipeline.yml` - the CI pipeline; `infra/ci/quality_gate.py` - its quality gate
+- `infra/docker/` - all Docker files: `Dockerfile`, `Dockerfile.dockerignore`, `.env.example`, and `docker-explained.html` (what was done and what Docker is)

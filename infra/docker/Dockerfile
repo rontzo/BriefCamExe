@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Test runner image: Python + pinned packages + Chromium/chromedriver for headless web UI tests.
-# Build (from the project root):  docker build -f docker/Dockerfile -t briefcam-tests .
+# Build (from the project root):  docker build -f infra/docker/Dockerfile -t briefcam-tests .
 # Run:    docker run --rm --shm-size=1g -v "${PWD}/output:/app/output" briefcam-tests
 
 # Fixed Python minor version and Debian release, so every build starts from the same base.

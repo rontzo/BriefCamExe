@@ -8,4 +8,4 @@
 output/
 characters_introduction.txt
 .env
-docker/
+infra/docker/

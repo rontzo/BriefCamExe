@@ -51,7 +51,7 @@ variable "pytest_args" {
 }
 
 variable "test_env" {
-  description = "Extra environment variables for the tests (see docker/.env.example)."
+  description = "Extra environment variables for the tests (see infra/docker/.env.example)."
   type        = map(string)
   default     = {}
 }

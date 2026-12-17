@@ -89,7 +89,7 @@ and let Terraform create, change or delete the real resources to match.</p>
 <div class="req">
   <h3>Compute: Azure Container Instances (container group)</h3>
   <p><code>aci-&lt;name_prefix&gt;-&lt;environment_name&gt;</code> runs the existing test image
-  (<code>docker/Dockerfile</code>) with <code>restart_policy = "Never"</code>: pytest runs once, the container stops.
+  (<code>infra/docker/Dockerfile</code>) with <code>restart_policy = "Never"</code>: pytest runs once, the container stops.
   1 CPU and 2 GB memory by default, no inbound IP, pytest arguments and test settings passed as variables.</p>
 </div>
 <div class="req">
@@ -129,7 +129,7 @@ and let Terraform create, change or delete the real resources to match.</p>
     with no cluster or VM to set up, patch or log in to.</li>
   <li><b>Pay per second:</b> billed only while the container runs; nothing costs money between runs.</li>
   <li><b>Fast and small:</b> starts in about a minute and needs one Terraform resource.</li>
-  <li><b>Same image as local and CI:</b> the image from <code>docker/Dockerfile</code> runs unchanged.</li>
+  <li><b>Same image as local and CI:</b> the image from <code>infra/docker/Dockerfile</code> runs unchanged.</li>
 </ul>
 <p>Alternatives considered: <b>Azure Container Apps Jobs</b> (better for scheduled or many parallel jobs, but needs an
 extra Container Apps environment resource), <b>a VM</b> (OS to manage, slower, costs while idle),
